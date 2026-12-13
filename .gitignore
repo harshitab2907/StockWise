@@ -39,6 +39,9 @@ build/
 nbbuild/
 dist/
 
-# Logs and scratch
+# Logs, local runtime data, and scratch
 *.log
 *.tmp
+data/*.db
+data/*.dat
+data/*.csv

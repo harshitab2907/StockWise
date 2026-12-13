@@ -11,4 +11,9 @@ if [ ! -d "bin/com/stockwise" ]; then
     ./compile.sh || exit 1
 fi
 
-java -cp bin com.stockwise.TestRunner
+CP="bin"
+for jar in lib/*.jar; do
+    [ -e "$jar" ] && CP="$CP:$jar"
+done
+
+java -cp "$CP" com.stockwise.TestRunner

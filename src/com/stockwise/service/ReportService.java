@@ -18,6 +18,7 @@ import com.stockwise.repository.StudentRepository;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -195,5 +196,93 @@ public class ReportService {
         }
 
         return new ArrayList<>(aggregateMap.values());
+    }
+
+    /**
+     * Stream API DTO summarizing valuation and stock counts by category.
+     */
+    public static class CategoryValuationSummary {
+        public final String category;
+        public final int itemCount;
+        public final int totalUnits;
+        public final double totalValue;
+
+        public CategoryValuationSummary(String category, int itemCount, int totalUnits, double totalValue) {
+            this.category = category;
+            this.itemCount = itemCount;
+            this.totalUnits = totalUnits;
+            this.totalValue = totalValue;
+        }
+    }
+
+    /**
+     * Multi-dimensional array DTO representing item consumption across M1, M2, M3, Forecast, and Current Stock.
+     */
+    public static class ConsumptionMatrix {
+        public final String[] rowItemIds;
+        public final String[] rowItemNames;
+        public final String[] colHeaders;
+        public final int[][] values;
+
+        public ConsumptionMatrix(String[] rowItemIds, String[] rowItemNames, String[] colHeaders, int[][] values) {
+            this.rowItemIds = rowItemIds;
+            this.rowItemNames = rowItemNames;
+            this.colHeaders = colHeaders;
+            this.values = values;
+        }
+    }
+
+    /**
+     * Computes category-wise valuation using Java Stream API, Lambdas, and method references.
+     */
+    public List<CategoryValuationSummary> getCategoryValuationSummary() {
+        Map<String, List<Inventory>> grouped = inventoryRepository.findAll().stream()
+                .collect(Collectors.groupingBy(Inventory::getCategory));
+
+        return grouped.entrySet().stream()
+                .map(entry -> {
+                    List<Inventory> catItems = entry.getValue();
+                    int totalUnits = catItems.stream().mapToInt(Inventory::getAvailableQuantity).sum();
+                    double totalVal = catItems.stream().mapToDouble(i -> i.getAvailableQuantity() * i.getPrice()).sum();
+                    return new CategoryValuationSummary(entry.getKey(), catItems.size(), totalUnits, totalVal);
+                })
+                .sorted(Comparator.comparingDouble((CategoryValuationSummary c) -> c.totalValue).reversed())
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Builds a 2D int[][] consumption matrix across the 3 prior calendar months, forecast, and available stock.
+     */
+    public ConsumptionMatrix getConsumptionMatrix() {
+        List<Inventory> items = inventoryRepository.findAll();
+        YearMonth target = YearMonth.now().plusMonths(1);
+        YearMonth m1 = target.minusMonths(3);
+        YearMonth m2 = target.minusMonths(2);
+        YearMonth m3 = target.minusMonths(1);
+
+        String[] colHeaders = new String[]{
+                m1.toString(), m2.toString(), m3.toString(), "Forecast", "Stock"
+        };
+        String[] rowIds = new String[items.size()];
+        String[] rowNames = new String[items.size()];
+        int[][] matrix = new int[items.size()][5];
+
+        for (int r = 0; r < items.size(); r++) {
+            Inventory item = items.get(r);
+            rowIds[r] = item.getItemId();
+            rowNames[r] = item.getItemName();
+
+            Prediction pred = predictionService.predictDemandForItem(item.getItemId(), target);
+            List<Prediction.MonthConsumption> refs = pred.getReferenceMonths();
+            for (int c = 0; c < 3; c++) {
+                matrix[r][c] = (c < refs.size() && refs.get(c).isCovered()) ? refs.get(c).getConsumedQuantity() : -1;
+            }
+            matrix[r][3] = (pred.getStatus() == PredictionStatus.SUFFICIENT)
+                    ? (int) Math.round(pred.getPredictedDemand())
+                    : -1;
+            matrix[r][4] = item.getAvailableQuantity();
+        }
+
+        return new ConsumptionMatrix(rowIds, rowNames, colHeaders, matrix);
     }
 }

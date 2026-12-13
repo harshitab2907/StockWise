@@ -54,4 +54,26 @@ public class IDGenerator {
         HISTORICAL_DEMAND_SEQ.set(1000);
         PREDICTION_SEQ.set(1000);
     }
+
+    /**
+     * Advances sequence counters past any IDs already loaded from JDBC persistence.
+     */
+    public static void syncFromExistingId(String id) {
+        if (id == null) return;
+        int dash = id.indexOf('-');
+        if (dash <= 0 || dash >= id.length() - 1) return;
+        try {
+            int numeric = Integer.parseInt(id.substring(dash + 1).trim());
+            String prefix = id.substring(0, dash).toUpperCase();
+            switch (prefix) {
+                case "ITM" -> ITEM_SEQ.updateAndGet(cur -> Math.max(cur, numeric));
+                case "STU" -> STUDENT_SEQ.updateAndGet(cur -> Math.max(cur, numeric));
+                case "DMD" -> DEMAND_SEQ.updateAndGet(cur -> Math.max(cur, numeric));
+                case "TXN" -> HISTORY_SEQ.updateAndGet(cur -> Math.max(cur, numeric));
+                case "HD"  -> HISTORICAL_DEMAND_SEQ.updateAndGet(cur -> Math.max(cur, numeric));
+                case "PRD" -> PREDICTION_SEQ.updateAndGet(cur -> Math.max(cur, numeric));
+            }
+        } catch (NumberFormatException ignored) {
+        }
+    }
 }

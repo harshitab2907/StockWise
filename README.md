@@ -48,26 +48,26 @@ Furthermore, students often request lab components without prior stock verificat
 
 ## 4. Academic Evaluation Roadmap: Evaluation 1 vs. Evaluation 2
 
-| Dimension | Evaluation 1 (Current Version) | Evaluation 2 (Upcoming Milestone) |
+| Dimension | Evaluation 1–3 (Core In-Memory) | Evaluation 4 (Project Milestone) |
 |---|---|---|
-| **Storage Engine** | In-Memory (`ArrayList`, `LinkedHashMap`, Java Collections) | Relational Database (MySQL 8.x via JDBC) |
-| **Data Lifecycle** | Volatile in-memory; resets upon program exit; seeds pre-populated demo data on startup | Persistent disk storage across sessions |
-| **Architecture** | Repository Interface Contracts implemented by in-memory storage classes | Same Repository Contracts implemented by JDBC/DAO classes |
-| **Service Layer** | `InventoryService`, `DemandService`, `PredictionService` depend only on repository contracts | 100% reused without modifying any business logic |
-| **User Interface** | Cross-platform ANSI/ASCII Console Interface | Console Interface / Optional JavaFX GUI |
+| **Storage Engine** | In-Memory (`ArrayList`, `LinkedHashMap`, Java Collections) | JDBC (`java.sql`, MySQL/SQLite via `lib/*.jar`, zero Maven) with automatic In-Memory fallback |
+| **File Persistence** | None | CSV Import/Export (`FileReader`/`FileWriter`, `StreamTokenizer`) + Binary Audit Snapshot (`FileInputStream`/`FileOutputStream`) |
+| **Concurrency** | Single-threaded console loop | `AlertMonitorDaemon` (daemon thread, `wait()`/`notifyAll()`) + `DemandQueueProcessor` (producer-consumer) |
+| **Analytics & Generics** | Basic Stream aggregation | `RepositoryPager<T>` (Generics + `filter`/`sorted`/`distinct`/`limit`/`skip`), `int[][]` Consumption Matrix |
+| **User Interface** | Cross-platform ANSI/ASCII Console Interface | Interactive Console UI **+** Embedded Java `HttpServer` & Single-File HTML/CSS/JS Web Dashboard (`http://localhost:8080`) |
 
-> **Important Note for Examiners:** Per Professor's instructions for Evaluation 1, strictly no JDBC, MySQL, Tomcat, or web frameworks are included. The in-memory architecture has been intentionally engineered with repository interfaces so database connectivity can be introduced in Evaluation 2 without refactoring business logic.
+> **Zero-Maven JDBC Note:** Per project guidelines, Maven is NOT used. To enable live SQL persistence, place `sqlite-jdbc-*.jar` or `mysql-connector-j-*.jar` manually in `lib/` and configure `config/db.properties`. If no JAR is present or the database server is offline, `DatabaseManager` automatically falls back to thread-safe In-Memory Java Collections.
 
 ---
 
 ## 5. Technology Stack
 
-- **Programming Language:** Java 17 LTS (Amazon Corretto / Oracle OpenJDK / OpenJDK 17+)
-- **Build & Execution Tools:** Standard `javac` and `java` CLI, Bash helper scripts (`compile.sh`, `run.sh`, `test.sh`)
-- **Persistence (Eval 1):** In-Memory thread-safe Java Collections (`LinkedHashMap`, `ArrayList`, `TreeMap`)
-- **Date & Calendar API:** `java.time.LocalDate`, `java.time.YearMonth`, `java.time.format.DateTimeFormatter`
+- **Backend Language:** Java 17+ (`javac --release 17`, zero external frameworks or Maven)
+- **Database & Persistence:** Standard `java.sql` JDBC (`DatabaseManager`, `Jdbc*Repository`, `sql/schema.sql`) with automatic In-Memory Java Collections fallback (`LinkedHashMap`, `ArrayList`, `TreeMap`, `LinkedList`)
+- **File Streams:** `FileReader`/`FileWriter`, `StreamTokenizer` (CSV import/export), `FileInputStream`/`FileOutputStream` (binary audit snapshot)
+- **Concurrency:** `AlertMonitorDaemon` (daemon thread with `wait`/`notifyAll`/`interrupt`) and `DemandQueueProcessor` (producer-consumer queue)
+- **Frontend:** Built-in JDK `com.sun.net.httpserver.HttpServer` serving a single-file `web/index.html` (minimal HTML/CSS/Vanilla JS + pure SVG visualizations, zero CDNs)
 - **Testing Framework:** Standalone custom Java assertion engine (`TestAssertions`, `TestRunner`), zero external testing dependencies
-- **External Dependencies:** **NONE (0 external libraries or third-party JARs)**
 
 ---
 

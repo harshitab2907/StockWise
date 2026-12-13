@@ -1,0 +1,1595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockWise — Lab Inventory & Demand Predictor</title>
+<style>
+  :root {
+    --bg: #f3f2ed;
+    --surface: #ffffff;
+    --surface-alt: #f9f8f4;
+    --sidebar: #111620;
+    --sidebar-2: #19202e;
+    --ink: #14171f;
+    --muted: #5f6674;
+    --border: #e4e0d6;
+    --crimson: #b91c1c;
+    --crimson-dark: #991b1b;
+    --crimson-soft: #fef2f2;
+    --emerald: #047857;
+    --emerald-soft: #ecfdf5;
+    --amber: #b45309;
+    --amber-soft: #fffbeb;
+    --blue: #1d4ed8;
+    --blue-soft: #eff6ff;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --radius: 12px;
+    --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.05), 0 1px 2px rgba(16, 24, 40, 0.03);
+    --shadow-md: 0 10px 24px rgba(16, 24, 40, 0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--sans);
+    background: radial-gradient(circle at 85% 0%, rgba(185, 28, 28, 0.045), transparent 45%), var(--bg);
+    color: var(--ink);
+    display: flex;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 256px;
+    background: linear-gradient(180deg, var(--sidebar) 0%, var(--sidebar-2) 100%);
+    color: #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    border-right: 1px solid #0b0e15;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    padding: 22px 20px 18px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .brand-mark {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    font-weight: 800;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+    color: #ffffff;
+  }
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 4px 12px rgba(185, 28, 28, 0.45);
+  }
+  .brand-sub {
+    margin-top: 6px;
+    font-size: 11.5px;
+    color: #9ca3af;
+    letter-spacing: 0.02em;
+  }
+  .nav {
+    padding: 14px 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    overflow-y: auto;
+  }
+  .nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    padding: 10px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    transition: background 0.16s, color 0.16s, transform 0.12s;
+  }
+  .nav-left { display: flex; align-items: center; gap: 10px; }
+  .nav-btn svg { width: 16px; height: 16px; opacity: 0.8; flex-shrink: 0; }
+  .nav-btn:hover { background: rgba(255,255,255,0.07); color: #ffffff; transform: translateX(2px); }
+  .nav-btn.active {
+    background: linear-gradient(90deg, rgba(185, 28, 28, 0.28) 0%, rgba(185, 28, 28, 0.08) 100%);
+    color: #ffffff;
+    box-shadow: inset 3px 0 0 #ef4444;
+    font-weight: 600;
+  }
+  .nav-btn.active svg { opacity: 1; color: #fca5a5; }
+  .nav-badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    color: #f3f4f6;
+  }
+  .nav-badge.warn { background: #dc2626; color: #fff; }
+  .sidebar-foot {
+    padding: 15px 18px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    font-size: 11.5px;
+    color: #9ca3af;
+    line-height: 1.5;
+  }
+  .sidebar-foot strong { color: #f3f4f6; display: block; margin-bottom: 3px; }
+
+  /* Main Area */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .topbar {
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 15px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  .topbar-title h1 { font-size: 19px; font-weight: 750; letter-spacing: -0.02em; }
+  .topbar-title p { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+  .telemetry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--surface-alt);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .pill.ok { background: var(--emerald-soft); border-color: #a7f3d0; color: var(--emerald); }
+  .pill.warn { background: var(--amber-soft); border-color: #fde68a; color: var(--amber); }
+  .pill.danger { background: var(--crimson-soft); border-color: #fecaca; color: var(--crimson); }
+  .pill.info { background: var(--blue-soft); border-color: #bfdbfe; color: var(--blue); }
+  .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+
+  .content {
+    padding: 24px 28px 44px;
+    max-width: 1400px;
+    width: 100%;
+  }
+  .view { display: none; animation: fadeIn 0.18s ease-out; }
+  .view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Grids & Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 15px;
+    margin-bottom: 18px;
+  }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .grid-3-2 {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kpi-card {
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .kpi-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--accent, var(--crimson));
+  }
+  .kpi-top { display: flex; align-items: center; justify-content: space-between; }
+  .kpi-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    display: grid; place-items: center;
+    background: var(--accent-soft, var(--crimson-soft));
+    color: var(--accent, var(--crimson));
+  }
+  .kpi-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .kpi-value {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 800;
+    margin: 8px 0 4px;
+    letter-spacing: -0.02em;
+  }
+  .kpi-sub { font-size: 12px; color: var(--muted); }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .card-title { font-size: 15px; font-weight: 700; }
+  .card-sub { font-size: 12px; color: var(--muted); }
+
+  /* Controls & Buttons */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .toolbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  input, select, textarea {
+    font-family: var(--sans);
+    font-size: 13px;
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.14s, box-shadow 0.14s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--crimson);
+    box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.1);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.14s ease;
+  }
+  .btn:hover { background: var(--surface-alt); border-color: #cbc4b6; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    background: linear-gradient(180deg, #c81e1e 0%, var(--crimson) 100%);
+    border-color: var(--crimson-dark);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(185, 28, 28, 0.25);
+  }
+  .btn-primary:hover { background: var(--crimson-dark); border-color: var(--crimson-dark); color: #fff; }
+  .btn-success {
+    background: linear-gradient(180deg, #059669 0%, var(--emerald) 100%);
+    border-color: #065f46;
+    color: #fff;
+  }
+  .btn-success:hover { background: #065f46; color: #fff; }
+  .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 6px; }
+  .btn-danger { color: var(--crimson); border-color: #fecaca; background: var(--crimson-soft); }
+  .btn-danger:hover { background: #fee2e2; border-color: #fca5a5; }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    padding: 10px 11px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-alt);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 11px;
+    border-bottom: 1px solid #efece6;
+    vertical-align: middle;
+  }
+  tbody tr { transition: background 0.12s; }
+  tbody tr:hover td { background: #faf8f3; }
+  tbody tr.selected-row td { background: #fef2f2; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .num { text-align: right; font-family: var(--mono); }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  /* Heatmap cells */
+  .heat {
+    display: inline-block;
+    min-width: 50px;
+    text-align: center;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .heat-miss { background: #fef2f2; color: var(--crimson); border: 1px dashed #fca5a5; }
+
+  /* Category progress bars */
+  .cat-row { margin-bottom: 12px; }
+  .cat-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; }
+  .bar-track { height: 8px; border-radius: 999px; background: #ece8df; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #dc2626 0%, #991b1b 100%); transition: width 0.35s ease; }
+
+  /* Formula & Status Box */
+  .formula-box {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  /* Event stream */
+  .event-list {
+    max-height: 230px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    background: #111620;
+    color: #d1d5db;
+    border-radius: 9px;
+    padding: 12px 14px;
+    border: 1px solid #1f2937;
+  }
+  .event-item { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .event-item:last-child { border-bottom: none; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; animation: fadeIn 0.15s ease-out; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 480px;
+    padding: 22px 24px;
+    box-shadow: 0 24px 48px rgba(0,0,0,0.22);
+  }
+  .modal h3 { font-size: 16.5px; font-weight: 750; margin-bottom: 4px; }
+  .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 15px; }
+  .form-grid { display: grid; gap: 12px; }
+  .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
+  .field input, .field select, .field textarea { width: 100%; }
+  .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    background: #141820;
+    color: #fff;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.24);
+    display: none;
+    z-index: 200;
+    max-width: 430px;
+  }
+  .toast.show { display: flex; align-items: center; gap: 8px; animation: fadeIn 0.16s ease-out; }
+  .toast.err { background: var(--crimson); }
+  .toast.ok { background: var(--emerald); }
+
+  /* Donut legend */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .legend-list { display: grid; gap: 7px; font-size: 12.5px; flex: 1; }
+  .legend-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .legend-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 7px; }
+
+  @media (max-width: 1060px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2, .grid-3-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; }
+    .nav { flex-direction: row; overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="brand">
+    <div class="brand-mark">
+      <span class="brand-logo">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      </span>
+      STOCKWISE
+    </div>
+    <div class="brand-sub">Smart Inventory. Smarter Decisions.</div>
+  </div>
+  <nav class="nav">
+    <button type="button" class="nav-btn active" data-view="overview">
+      <span class="nav-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Overview</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="inventory">
+      <span class="nav-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Inventory</span>
+      <span class="nav-badge" id="badge-items">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="students">
+      <span class="nav-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Students</span>
+      <span class="nav-badge" id="badge-students">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="demands">
+      <span class="nav-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Demands</span>
+      <span class="nav-badge warn" id="badge-pending">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="forecasting">
+      <span class="nav-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Forecasting</span>
+    </button>
+    <button type="button" class="nav-btn" data-view="alerts">
+      <span class="nav-left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Alerts &amp; Audit</span>
+      <span class="nav-badge warn" id="badge-alerts">0</span>
+    </button>
+  </nav>
+  <div class="sidebar-foot">
+    <strong>25CSE0202 • Project Milestone</strong>
+    Harshita • Janvi • Anmol • Sidak<br>
+    Pure Java HttpServer + JDBC/Collections
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <div class="topbar-title">
+      <h1 id="page-title">Executive Operations Overview</h1>
+      <p id="page-subtitle">Real-time lab inventory health, 3-month moving average forecasts, and audit telemetry</p>
+    </div>
+    <div class="telemetry">
+      <span class="pill info" id="pill-persistence"><span class="dot"></span>Connecting...</span>
+      <span class="pill ok" id="pill-monitor"><span class="dot"></span>Daemon: Active</span>
+      <button type="button" class="btn btn-sm" id="btn-scan-now">Trigger Daemon Scan</button>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- OVERVIEW -->
+    <section class="view active" id="view-overview">
+      <div class="kpi-grid">
+        <div class="card kpi-card" style="--accent:#1d4ed8;--accent-soft:#eff6ff;">
+          <div class="kpi-top">
+            <div class="kpi-label">Catalog SKUs &amp; Stock</div>
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
+          </div>
+          <div class="kpi-value" id="kpi-items">0</div>
+          <div class="kpi-sub" id="kpi-valuation">Valuation: ₹0.00</div>
+        </div>
+        <div class="card kpi-card" style="--accent:#047857;--accent-soft:#ecfdf5;">
+          <div class="kpi-top">
+            <div class="kpi-label">Pending Demands</div>
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+          </div>
+          <div class="kpi-value" id="kpi-pending">0</div>
+          <div class="kpi-sub" id="kpi-demands-sub">Issued: 0 | Rejected: 0</div>
+        </div>
+        <div class="card kpi-card" style="--accent:#b45309;--accent-soft:#fffbeb;">
+          <div class="kpi-top">
+            <div class="kpi-label">Low / Out-of-Stock</div>
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div>
+          </div>
+          <div class="kpi-value" id="kpi-risk">0</div>
+          <div class="kpi-sub" id="kpi-risk-sub">Low: 0 | Out: 0</div>
+        </div>
+        <div class="card kpi-card" style="--accent:#b91c1c;--accent-soft:#fef2f2;">
+          <div class="kpi-top">
+            <div class="kpi-label">High-Demand Warnings</div>
+            <div class="kpi-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div>
+          </div>
+          <div class="kpi-value" id="kpi-high">0</div>
+          <div class="kpi-sub">Predicted &gt; Available Stock</div>
+        </div>
+      </div>
+
+      <div class="grid-3-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">3-Month Consumption Matrix (2D Array Heatmap)</div>
+              <div class="card-sub">Live Java <span class="mono">int[][]</span> matrix — click any row to inspect its forecast chart</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr id="matrix-head"></tr></thead>
+              <tbody id="matrix-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Stock Health Distribution</div>
+                <div class="card-sub">Live inventory status breakdown</div>
+              </div>
+            </div>
+            <div class="donut-wrap" id="health-donut"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Category Capital Valuation</div>
+                <div class="card-sub">Aggregated via Java Stream API <span class="mono">groupingBy</span></div>
+              </div>
+            </div>
+            <div id="category-bars"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Recent Audit Trail</div>
+              <div class="card-sub">Latest atomic stock movements</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Txn ID</th><th>Item</th><th>Type</th><th class="num">Delta</th><th>Remarks</th></tr></thead>
+              <tbody id="overview-history"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Producer-Consumer Event Log</div>
+              <div class="card-sub">Live events processed by <span class="mono">DemandQueueProcessor</span></div>
+            </div>
+          </div>
+          <div class="event-list" id="event-log">Waiting for events...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section class="view" id="view-inventory">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="inv-search" placeholder="Search ID, name, category...">
+            <select id="inv-cat-filter"><option value="ALL">All Categories</option></select>
+            <select id="inv-status-filter">
+              <option value="ALL">All Statuses</option>
+              <option value="IN_STOCK">In Stock</option>
+              <option value="LOW_STOCK">Low Stock</option>
+              <option value="OUT_OF_STOCK">Out of Stock</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-add-item">+ Add Inventory Item</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item ID</th><th>Name &amp; Description</th><th>Category</th>
+                <th class="num">Stock</th><th class="num">Min</th><th class="num">Price (₹)</th>
+                <th>Status</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="inv-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- STUDENTS -->
+    <section class="view" id="view-students">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="text" id="stu-search" placeholder="Search student name, roll no, dept...">
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-add-student">+ Register Student</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Student ID</th><th>Full Name</th><th>Roll Number</th><th>Department</th><th>Email</th><th>Phone</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="stu-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMANDS -->
+    <section class="view" id="view-demands">
+      <div class="card">
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <select id="dmd-status-filter">
+              <option value="ALL">All Requests</option>
+              <option value="PENDING">Pending Only</option>
+              <option value="ISSUED">Issued Only</option>
+              <option value="REJECTED">Rejected Only</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-primary" id="btn-open-add-demand">+ Submit Demand Request</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Demand ID</th><th>Student</th><th>Item</th><th class="num">Qty</th><th>Date</th><th>Status</th><th>Remarks</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="dmd-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- FORECASTING -->
+    <section class="view" id="view-forecasting">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <label for="pred-target-month" style="font-weight:600;">Target Month:</label>
+          <input type="month" id="pred-target-month">
+          <button type="button" class="btn btn-primary" id="btn-run-forecast">Run 3-Month Forecast</button>
+        </div>
+        <button type="button" class="btn" id="btn-open-historical">+ Record Historical Demand</button>
+      </div>
+
+      <div class="grid-3-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Moving Average Forecast Results</div>
+              <div class="card-sub">Click any row to inspect its 3-month baseline visual &amp; mathematical breakdown</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Item</th><th>Coverage</th><th class="num">Predicted</th><th class="num">Restock</th><th>Risk</th></tr>
+              </thead>
+              <tbody id="pred-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="viz-title">Select an item to inspect</div>
+              <div class="card-sub" id="viz-sub">3-Month Moving Average SVG Breakdown</div>
+            </div>
+          </div>
+          <div id="pred-svg-container" style="min-height:220px; display:flex; align-items:center; justify-content:center; color:var(--muted);">
+            Select a forecast row on the left.
+          </div>
+          <div class="formula-box" id="pred-formula-box" style="margin-top:12px;">
+            Predicted = (Q1 + Q2 + Q3) / 3<br>
+            Restock = MAX(0, ceil(Predicted + SafetyStock - AvailableStock))
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ALERTS & AUDIT -->
+    <section class="view" id="view-alerts">
+      <div class="card" style="margin-bottom:16px;">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Actionable Stock &amp; Procurement Alerts</div>
+            <div class="card-sub" id="alerts-procurement-total">Estimated restocking cost: ₹0.00</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Item</th><th>Category</th><th class="num">Stock</th><th class="num">Min</th><th class="num">Predicted</th><th class="num">Order Qty</th><th>Alert Details</th></tr>
+            </thead>
+            <tbody id="alerts-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Complete Stock History Audit Trail</div>
+            <div class="card-sub">Chronological log of additions, issuances, adjustments, and historical entries</div>
+          </div>
+          <input type="text" id="hist-filter-item" placeholder="Filter by Item ID (e.g. ITM-1001)">
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>History ID</th><th>Date</th><th>Item ID</th><th>Transaction</th><th class="num">Delta</th><th>Remarks</th></tr></thead>
+            <tbody id="hist-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-backdrop" id="modal-add-item">
+  <div class="modal">
+    <h3 id="item-modal-title">Add Inventory Item</h3>
+    <div class="modal-sub" id="item-modal-sub">Leave Item ID blank to auto-generate (e.g. ITM-1007)</div>
+    <form id="form-add-item" class="form-grid">
+      <input type="hidden" name="editMode" value="create">
+      <div class="field" id="item-id-field"><label>Item ID (optional)</label><input name="itemId" placeholder="Auto-generated if empty"></div>
+      <div class="field"><label>Item Name *</label><input name="itemName" required></div>
+      <div class="field"><label>Category</label><input name="category" value="Lab Equipment"></div>
+      <div class="field"><label>Description</label><input name="description"></div>
+      <div class="grid-2" style="margin:0;">
+        <div class="field" id="item-qty-field"><label>Initial Quantity *</label><input name="availableQuantity" type="number" min="0" value="10" required></div>
+        <div class="field"><label>Minimum Stock *</label><input name="minimumStock" type="number" min="0" value="5" required></div>
+      </div>
+      <div class="field"><label>Unit Price (₹) *</label><input name="price" type="number" min="0" step="0.01" value="250" required></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-add-item">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Item</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-stock-action">
+  <div class="modal">
+    <h3 id="stock-modal-title">Replenish Stock</h3>
+    <div class="modal-sub" id="stock-modal-sub">Item</div>
+    <form id="form-stock-action" class="form-grid">
+      <input type="hidden" name="itemId">
+      <input type="hidden" name="mode">
+      <div class="field"><label id="stock-qty-label">Quantity</label><input name="qty" type="number" min="0" required></div>
+      <div class="field"><label>Remarks / Audit Reason *</label><input name="reason" required></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-stock-action">Cancel</button>
+        <button type="submit" class="btn btn-primary">Confirm</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-add-student">
+  <div class="modal">
+    <h3>Register Student</h3>
+    <div class="modal-sub">Roll number and Student ID must be unique</div>
+    <form id="form-add-student" class="form-grid">
+      <div class="field"><label>Student ID (optional)</label><input name="studentId" placeholder="Auto-generated if empty"></div>
+      <div class="field"><label>Full Name *</label><input name="studentName" required></div>
+      <div class="field"><label>Roll Number *</label><input name="rollNumber" placeholder="e.g. CS2025-042" required></div>
+      <div class="field"><label>Department</label><input name="department" value="Computer Science"></div>
+      <div class="field"><label>Email *</label><input name="email" type="email" placeholder="student@chitkara.edu.in" required></div>
+      <div class="field"><label>Phone Number *</label><input name="phoneNumber" placeholder="9876543210" required></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-add-student">Cancel</button>
+        <button type="submit" class="btn btn-primary">Register Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-add-demand">
+  <div class="modal">
+    <h3>Submit Student Demand</h3>
+    <div class="modal-sub">New requests start as PENDING and never deduct stock until issued</div>
+    <form id="form-add-demand" class="form-grid">
+      <div class="field"><label>Student *</label><select name="studentId" id="demand-student-select" required></select></div>
+      <div class="field"><label>Inventory Item *</label><select name="itemId" id="demand-item-select" required></select></div>
+      <div class="field"><label>Requested Quantity *</label><input name="requestedQuantity" type="number" min="1" value="1" required></div>
+      <div class="field"><label>Purpose / Remarks</label><input name="remarks" placeholder="Lab experiment / mini-project"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-add-demand">Cancel</button>
+        <button type="submit" class="btn btn-primary">Submit Request</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-demand-decision">
+  <div class="modal">
+    <h3 id="decision-title">Approve &amp; Issue Demand</h3>
+    <div class="modal-sub" id="decision-sub">Confirm administrative decision</div>
+    <form id="form-demand-decision" class="form-grid">
+      <input type="hidden" name="demandId">
+      <input type="hidden" name="action">
+      <div class="field">
+        <label id="decision-remarks-label">Remarks *</label>
+        <input name="remarks" required>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-demand-decision">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="decision-submit-btn">Confirm</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-historical">
+  <div class="modal">
+    <h3>Record Historical Monthly Consumption</h3>
+    <div class="modal-sub">Used strictly for 3-month moving average forecasting (0 allowed for vacation months)</div>
+    <form id="form-historical" class="form-grid">
+      <div class="field"><label>Inventory Item *</label><select name="itemId" id="hist-item-select" required></select></div>
+      <div class="field"><label>Calendar Month (YYYY-MM) *</label><input name="yearMonth" type="month" required></div>
+      <div class="field"><label>Consumed Units (0+)*</label><input name="consumedQuantity" type="number" min="0" value="0" required></div>
+      <div class="field"><label>Remarks</label><input name="remarks" placeholder="e.g. Semester lab usage / Explicit zero (break)"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" data-close-modal="modal-historical">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Record</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modal-confirm">
+  <div class="modal" style="max-width:420px;">
+    <h3 id="confirm-title">Confirm Action</h3>
+    <div class="modal-sub" id="confirm-message">Are you sure?</div>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-close-modal="modal-confirm">Cancel</button>
+      <button type="button" class="btn btn-primary" id="confirm-ok-btn">Confirm Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = {
+  inventory: [],
+  students: [],
+  demands: [],
+  predictions: [],
+  alerts: [],
+  dashboard: null,
+  selectedPredItemId: null,
+  confirmCallback: null
+};
+
+const titles = {
+  overview: ["Executive Operations Overview", "Real-time lab inventory health, 3-month moving average forecasts, and audit telemetry"],
+  inventory: ["Inventory Catalog & Stock Control", "Manage laboratory SKUs, safety thresholds, replenishments, and physical audit adjustments"],
+  students: ["Student Registry", "Verified college borrowers with unique roll-number enforcement"],
+  demands: ["Demand Lifecycle & Atomic Issuance", "Approve and issue requests with single-deduction stock verification"],
+  forecasting: ["3-Month Moving Average Forecasting", "Explainable demand engine distinguishing explicit zero demand from missing data"],
+  alerts: ["Alerts, Procurement & Audit Trail", "Critical stockouts, restocking cost plans, and immutable transaction logs"]
+};
+
+function esc(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function toast(msg, isError = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show " + (isError ? "err" : "ok");
+  clearTimeout(el._timer);
+  el._timer = setTimeout(() => { el.className = "toast"; }, 3800);
+}
+
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  let data = null;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!res.ok) {
+    throw new Error((data && data.error) ? data.error : ("HTTP " + res.status));
+  }
+  return data;
+}
+
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+function switchView(view) {
+  document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + view));
+  document.getElementById("page-title").textContent = titles[view][0];
+  document.getElementById("page-subtitle").textContent = titles[view][1];
+  if (view === "alerts") loadHistory();
+}
+
+document.querySelectorAll(".nav-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchView(btn.dataset.view));
+});
+
+document.querySelectorAll("[data-close-modal]").forEach(btn => {
+  btn.addEventListener("click", () => closeModal(btn.dataset.closeModal));
+});
+
+document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+  backdrop.addEventListener("click", e => {
+    if (e.target === backdrop) backdrop.classList.remove("open");
+  });
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+  }
+});
+
+function openConfirmModal(title, message, onConfirm) {
+  document.getElementById("confirm-title").textContent = title;
+  document.getElementById("confirm-message").textContent = message;
+  state.confirmCallback = onConfirm;
+  openModal("modal-confirm");
+}
+
+document.getElementById("confirm-ok-btn").addEventListener("click", async () => {
+  const cb = state.confirmCallback;
+  closeModal("modal-confirm");
+  state.confirmCallback = null;
+  if (cb) await cb();
+});
+
+function defaultNextMonth() {
+  const d = new Date();
+  d.setMonth(d.getMonth() + 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
+
+function statusPill(status, label) {
+  const cls = status === "IN_STOCK" || status === "ISSUED" || status === "SUFFICIENT" ? "ok"
+    : status === "LOW_STOCK" || status === "PENDING" ? "warn"
+    : "danger";
+  return `<span class="pill ${cls}">${esc(label || status)}</span>`;
+}
+
+async function refreshAll() {
+  try {
+    const targetMonth = document.getElementById("pred-target-month").value || defaultNextMonth();
+    const [sys, dash, inv, stu, dmd, pred, alr] = await Promise.all([
+      api("/api/system/status"),
+      api("/api/dashboard"),
+      api("/api/inventory"),
+      api("/api/students"),
+      api("/api/demands"),
+      api("/api/predictions?targetMonth=" + encodeURIComponent(targetMonth)),
+      api("/api/alerts")
+    ]);
+    state.dashboard = dash;
+    state.inventory = inv.items;
+    state.students = stu.students;
+    state.demands = dmd.demands;
+    state.predictions = pred.predictions;
+    state.alerts = alr.alerts;
+
+    renderSystem(sys);
+    renderDashboard(dash, inv.items);
+    renderInventory(inv.items, inv.categories);
+    renderStudents(stu.students);
+    renderDemands(dmd.demands);
+    renderPredictions(pred.predictions);
+    renderAlerts(alr.alerts);
+    updateBadges();
+  } catch (e) {
+    toast("Refresh error: " + e.message, true);
+  }
+}
+
+function updateBadges() {
+  document.getElementById("badge-items").textContent = state.inventory.length;
+  document.getElementById("badge-students").textContent = state.students.length;
+  document.getElementById("badge-pending").textContent = state.demands.filter(d => d.status === "PENDING").length;
+  document.getElementById("badge-alerts").textContent = state.alerts.length;
+}
+
+function renderSystem(sys) {
+  const pPill = document.getElementById("pill-persistence");
+  pPill.className = "pill " + (sys.jdbcActive ? "ok" : "info");
+  pPill.innerHTML = `<span class="dot"></span>${esc(sys.persistenceMode)}`;
+
+  const mPill = document.getElementById("pill-monitor");
+  mPill.className = "pill " + (sys.monitorRunning ? "ok" : "warn");
+  mPill.innerHTML = `<span class="dot"></span>Daemon Scans: ${sys.scanCount} (${esc(sys.lastScanTimestamp)})`;
+
+  document.getElementById("event-log").innerHTML = sys.events.length
+    ? sys.events.slice().reverse().map(ev => `<div class="event-item">${esc(ev)}</div>`).join("")
+    : "No events recorded yet.";
+}
+
+function renderDashboard(dash, items) {
+  document.getElementById("kpi-items").textContent = `${dash.totalItems} (${dash.totalAvailableStock} u)`;
+  document.getElementById("kpi-valuation").textContent = `Valuation: ₹${Number(dash.totalInventoryValuation).toLocaleString("en-IN", {minimumFractionDigits:2})}`;
+  document.getElementById("kpi-pending").textContent = dash.totalPendingDemands;
+  document.getElementById("kpi-demands-sub").textContent = `Issued: ${dash.totalIssuedDemands} | Rejected: ${dash.totalRejectedDemands}`;
+  document.getElementById("kpi-risk").textContent = dash.lowStockCount + dash.outOfStockCount;
+  document.getElementById("kpi-risk-sub").textContent = `Low: ${dash.lowStockCount} | Out of Stock: ${dash.outOfStockCount}`;
+  document.getElementById("kpi-high").textContent = dash.highDemandCount;
+
+  // Stock Health Donut SVG
+  const inCount = Math.max(0, dash.totalItems - dash.lowStockCount - dash.outOfStockCount);
+  const lowCount = dash.lowStockCount;
+  const outCount = dash.outOfStockCount;
+  const total = Math.max(1, inCount + lowCount + outCount);
+  const circ = 2 * Math.PI * 38;
+  const seg1 = (inCount / total) * circ;
+  const seg2 = (lowCount / total) * circ;
+  const seg3 = (outCount / total) * circ;
+
+  document.getElementById("health-donut").innerHTML = `
+    <svg width="106" height="106" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#ece8df" stroke-width="13"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#047857" stroke-width="13"
+        stroke-dasharray="${seg1.toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 50 50)"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#d97706" stroke-width="13"
+        stroke-dasharray="${seg2.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-seg1).toFixed(1)}" transform="rotate(-90 50 50)"/>
+      <circle cx="50" cy="50" r="38" fill="none" stroke="#b91c1c" stroke-width="13"
+        stroke-dasharray="${seg3.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-(seg1 + seg2)).toFixed(1)}" transform="rotate(-90 50 50)"/>
+      <text x="50" y="53" text-anchor="middle" font-size="16" font-family="monospace" font-weight="800" fill="#14171f">${dash.totalItems}</text>
+      <text x="50" y="65" text-anchor="middle" font-size="8.5" fill="#5f6674">SKUs</text>
+    </svg>
+    <div class="legend-list">
+      <div class="legend-item"><span><span class="legend-swatch" style="background:#047857"></span>In Stock</span><strong class="mono">${inCount}</strong></div>
+      <div class="legend-item"><span><span class="legend-swatch" style="background:#d97706"></span>Low Stock</span><strong class="mono">${lowCount}</strong></div>
+      <div class="legend-item"><span><span class="legend-swatch" style="background:#b91c1c"></span>Out of Stock</span><strong class="mono">${outCount}</strong></div>
+    </div>
+  `;
+
+  // 2D Matrix Heatmap
+  const m = dash.matrix;
+  document.getElementById("matrix-head").innerHTML =
+    `<th>Item</th>` + m.colHeaders.map(h => `<th class="num">${esc(h)}</th>`).join("");
+
+  let maxVal = 1;
+  m.values.forEach(row => row.slice(0, 4).forEach(v => { if (v > maxVal) maxVal = v; }));
+  document.getElementById("matrix-body").innerHTML = m.rowItemIds.map((id, r) => {
+    const cells = m.values[r].map((v, c) => {
+      if (v < 0) return `<td class="num"><span class="heat heat-miss">MISS</span></td>`;
+      if (c === 4) return `<td class="num"><span class="mono" style="font-weight:700">${v}</span></td>`;
+      const alpha = (0.1 + 0.45 * (v / maxVal)).toFixed(2);
+      return `<td class="num"><span class="heat" style="background:rgba(29,78,216,${alpha});color:#1e3a8a;">${v}</span></td>`;
+    }).join("");
+    return `<tr style="cursor:pointer;" data-jump-forecast="${esc(id)}"><td><div style="font-weight:600">${esc(m.rowItemNames[r])}</div><div class="mono" style="color:var(--muted);font-size:11px;">${esc(id)}</div></td>${cells}</tr>`;
+  }).join("");
+
+  // Category Bars
+  const maxCat = Math.max(1, ...dash.categories.map(c => c.totalValue));
+  document.getElementById("category-bars").innerHTML = dash.categories.map(c => {
+    const pct = Math.round((c.totalValue / maxCat) * 100);
+    return `<div class="cat-row">
+      <div class="cat-meta"><span><strong>${esc(c.category)}</strong> (${c.itemCount} SKUs, ${c.totalUnits} u)</span><span class="mono">₹${Number(c.totalValue).toLocaleString("en-IN")}</span></div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join("");
+
+  // Recent History
+  document.getElementById("overview-history").innerHTML = dash.recentTransactions.map(h =>
+    `<tr>
+      <td class="mono">${esc(h.historyId)}</td>
+      <td class="mono">${esc(h.itemId)}</td>
+      <td>${esc(h.transactionType)}</td>
+      <td class="num">${h.quantityChanged > 0 ? "+" + h.quantityChanged : h.quantityChanged}</td>
+      <td>${esc(h.remarks)}</td>
+    </tr>`
+  ).join("");
+}
+
+function renderInventory(items, categories) {
+  const catSel = document.getElementById("inv-cat-filter");
+  if (categories && categories.length > 0) {
+    const curCat = catSel.value;
+    catSel.innerHTML = `<option value="ALL">All Categories</option>` +
+      categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    if ([...catSel.options].some(o => o.value === curCat)) catSel.value = curCat;
+  }
+
+  const q = document.getElementById("inv-search").value.trim().toLowerCase();
+  const catFilter = catSel.value;
+  const stFilter = document.getElementById("inv-status-filter").value;
+
+  const filtered = items.filter(i => {
+    const okQ = !q || i.itemId.toLowerCase().includes(q) || i.itemName.toLowerCase().includes(q) || i.category.toLowerCase().includes(q);
+    const okC = catFilter === "ALL" || i.category === catFilter;
+    const okS = stFilter === "ALL" || i.status === stFilter;
+    return okQ && okC && okS;
+  });
+
+  document.getElementById("inv-tbody").innerHTML = filtered.map(i => `
+    <tr>
+      <td class="mono">${esc(i.itemId)}</td>
+      <td><strong>${esc(i.itemName)}</strong><div style="font-size:11.5px;color:var(--muted)">${esc(i.description)}</div></td>
+      <td>${esc(i.category)}</td>
+      <td class="num"><strong>${i.availableQuantity}</strong></td>
+      <td class="num">${i.minimumStock}</td>
+      <td class="num">₹${Number(i.price).toFixed(2)}</td>
+      <td>${statusPill(i.status, i.statusDisplay)}</td>
+      <td class="actions">
+        <button type="button" class="btn btn-sm" data-inv-action="add" data-id="${esc(i.itemId)}">+ Stock</button>
+        <button type="button" class="btn btn-sm" data-inv-action="adjust" data-id="${esc(i.itemId)}">Adjust</button>
+        <button type="button" class="btn btn-sm" data-inv-action="edit" data-id="${esc(i.itemId)}">Edit</button>
+        <button type="button" class="btn btn-sm btn-danger" data-inv-action="delete" data-id="${esc(i.itemId)}">Delete</button>
+      </td>
+    </tr>
+  `).join("") || `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No matching inventory items.</td></tr>`;
+}
+
+function renderStudents(students) {
+  const q = document.getElementById("stu-search").value.trim().toLowerCase();
+  const filtered = students.filter(s =>
+    !q || s.studentName.toLowerCase().includes(q) || s.rollNumber.toLowerCase().includes(q) ||
+    s.department.toLowerCase().includes(q) || s.studentId.toLowerCase().includes(q)
+  );
+  document.getElementById("stu-tbody").innerHTML = filtered.map(s => `
+    <tr>
+      <td class="mono">${esc(s.studentId)}</td>
+      <td><strong>${esc(s.studentName)}</strong></td>
+      <td class="mono">${esc(s.rollNumber)}</td>
+      <td>${esc(s.department)}</td>
+      <td>${esc(s.email)}</td>
+      <td class="mono">${esc(s.phoneNumber)}</td>
+      <td><button type="button" class="btn btn-sm btn-danger" data-stu-delete="${esc(s.studentId)}">Delete</button></td>
+    </tr>
+  `).join("");
+}
+
+function renderDemands(demands) {
+  const st = document.getElementById("dmd-status-filter").value;
+  const filtered = demands.filter(d => st === "ALL" || d.status === st);
+  const itemMap = Object.fromEntries(state.inventory.map(i => [i.itemId, i]));
+  const stuMap = Object.fromEntries(state.students.map(s => [s.studentId, s]));
+
+  document.getElementById("dmd-tbody").innerHTML = filtered.map(d => {
+    const stu = stuMap[d.studentId];
+    const item = itemMap[d.itemId];
+    const stockNote = item ? ` (Stock: ${item.availableQuantity})` : "";
+    const actions = d.status === "PENDING"
+      ? `<button type="button" class="btn btn-sm btn-success" data-dmd-action="issue" data-id="${esc(d.demandId)}">Approve &amp; Issue</button>
+         <button type="button" class="btn btn-sm btn-danger" data-dmd-action="reject" data-id="${esc(d.demandId)}">Reject</button>`
+      : `<span style="color:var(--muted);font-size:12px;">Closed</span>`;
+    return `<tr>
+      <td class="mono">${esc(d.demandId)}</td>
+      <td><strong>${esc(stu ? stu.studentName : d.studentId)}</strong><div class="mono" style="font-size:11px;color:var(--muted)">${esc(d.studentId)}</div></td>
+      <td><strong>${esc(item ? item.itemName : d.itemId)}</strong><div class="mono" style="font-size:11px;color:var(--muted)">${esc(d.itemId + stockNote)}</div></td>
+      <td class="num"><strong>${d.requestedQuantity}</strong></td>
+      <td class="mono">${esc(d.requestDate)}</td>
+      <td>${statusPill(d.status, d.status)}</td>
+      <td>${esc(d.remarks)}</td>
+      <td class="actions">${actions}</td>
+    </tr>`;
+  }).join("");
+}
+
+function renderPredictions(predictions) {
+  const itemMap = Object.fromEntries(state.inventory.map(i => [i.itemId, i]));
+  const targetId = state.selectedPredItemId || (predictions[0] && predictions[0].itemId);
+
+  document.getElementById("pred-tbody").innerHTML = predictions.map(p => {
+    const item = itemMap[p.itemId];
+    const covPill = p.status === "SUFFICIENT"
+      ? `<span class="pill ok">Sufficient (3/3)</span>`
+      : `<span class="pill danger">Insufficient History</span>`;
+    const riskPill = p.status !== "SUFFICIENT"
+      ? `<span class="pill warn">Needs Data</span>`
+      : p.highDemand ? `<span class="pill danger">HIGH DEMAND</span>` : `<span class="pill ok">Healthy</span>`;
+    const cls = p.itemId === targetId ? "selected-row" : "";
+    return `<tr class="${cls}" style="cursor:pointer;" data-pred-item="${esc(p.itemId)}">
+      <td><strong>${esc(item ? item.itemName : p.itemId)}</strong><div class="mono" style="font-size:11px;color:var(--muted)">${esc(p.itemId)}</div></td>
+      <td>${covPill}</td>
+      <td class="num">${p.status === "SUFFICIENT" ? Number(p.predictedDemand).toFixed(2) : "—"}</td>
+      <td class="num">${p.status === "SUFFICIENT" ? p.suggestedRestockQuantity + " u" : "—"}</td>
+      <td>${riskPill}</td>
+    </tr>`;
+  }).join("");
+
+  if (targetId) selectPrediction(targetId);
+}
+
+function selectPrediction(itemId) {
+  state.selectedPredItemId = itemId;
+  document.querySelectorAll("#pred-tbody tr").forEach(tr => {
+    tr.classList.toggle("selected-row", tr.dataset.predItem === itemId);
+  });
+
+  const p = state.predictions.find(x => x.itemId === itemId);
+  const item = state.inventory.find(x => x.itemId === itemId);
+  if (!p || !item) return;
+
+  document.getElementById("viz-title").textContent = `${item.itemName} (${item.itemId})`;
+  document.getElementById("viz-sub").textContent = `Target Month: ${p.targetYearMonth} | Available: ${item.availableQuantity} | Safety Stock: ${item.minimumStock}`;
+  document.getElementById("pred-formula-box").textContent = p.explanation;
+
+  const bars = p.referenceMonths.map(m => ({
+    label: m.yearMonth,
+    val: m.covered ? m.consumedQuantity : 0,
+    covered: m.covered,
+    color: m.covered ? "#1d4ed8" : "#dc2626"
+  }));
+  bars.push({
+    label: "Forecast",
+    val: p.status === "SUFFICIENT" ? p.predictedDemand : 0,
+    covered: p.status === "SUFFICIENT",
+    color: "#b91c1c"
+  });
+  bars.push({
+    label: "In Stock",
+    val: item.availableQuantity,
+    covered: true,
+    color: "#047857"
+  });
+
+  const maxV = Math.max(10, item.minimumStock, ...bars.map(b => b.val));
+  const w = 440, h = 215, padB = 34, padT = 24, chartH = h - padB - padT;
+  const colW = w / bars.length;
+
+  const safetyY = padT + chartH - (item.minimumStock / maxV) * chartH;
+  let svg = `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-width:480px;">`;
+  svg += `<line x1="8" y1="${padT + chartH}" x2="${w - 8}" y2="${padT + chartH}" stroke="#d6d3cb" stroke-width="1"/>`;
+  svg += `<line x1="8" y1="${safetyY.toFixed(1)}" x2="${w - 8}" y2="${safetyY.toFixed(1)}" stroke="#d97706" stroke-dasharray="4 3" stroke-width="1.5"/>`;
+  svg += `<text x="${w - 10}" y="${(safetyY - 4).toFixed(1)}" text-anchor="end" font-size="10" font-weight="600" fill="#b45309">Safety Min: ${item.minimumStock}</text>`;
+
+  bars.forEach((b, idx) => {
+    const bh = (b.val / maxV) * chartH;
+    const bx = idx * colW + colW * 0.22;
+    const bw = colW * 0.56;
+    const by = padT + chartH - bh;
+    if (b.covered) {
+      svg += `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(3, bh).toFixed(1)}" rx="5" fill="${b.color}" opacity="0.9"/>`;
+      svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" font-size="11" font-family="monospace" font-weight="700" fill="#14171f">${Number.isInteger(b.val) ? b.val : b.val.toFixed(1)}</text>`;
+    } else {
+      svg += `<rect x="${bx.toFixed(1)}" y="${(padT + chartH - 24).toFixed(1)}" width="${bw.toFixed(1)}" height="24" rx="5" fill="#fef2f2" stroke="#dc2626" stroke-dasharray="3 2"/>`;
+      svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${(padT + chartH - 8).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#b91c1c">NO DATA</text>`;
+    }
+    svg += `<text x="${(bx + bw / 2).toFixed(1)}" y="${h - 10}" text-anchor="middle" font-size="10.5" fill="#5f6674">${esc(b.label)}</text>`;
+  });
+  svg += `</svg>`;
+  document.getElementById("pred-svg-container").innerHTML = svg;
+}
+
+function renderAlerts(alerts) {
+  const itemMap = Object.fromEntries(state.inventory.map(i => [i.itemId, i]));
+  let totalCost = 0;
+  document.getElementById("alerts-tbody").innerHTML = alerts.map(a => {
+    const item = itemMap[a.itemId];
+    if (a.suggestedRestock && item) totalCost += a.suggestedRestock * item.price;
+    return `<tr>
+      <td><strong>${esc(a.itemName)}</strong><div class="mono" style="font-size:11px;color:var(--muted)">${esc(a.itemId)}</div></td>
+      <td>${esc(a.category)}</td>
+      <td class="num">${a.currentStock}</td>
+      <td class="num">${a.minimumStock}</td>
+      <td class="num">${a.predictedDemand != null ? Number(a.predictedDemand).toFixed(1) : "—"}</td>
+      <td class="num"><strong>${a.suggestedRestock != null ? a.suggestedRestock : "—"}</strong></td>
+      <td>${esc(a.alertMessage)}</td>
+    </tr>`;
+  }).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--emerald);padding:18px;">All inventory levels are currently healthy!</td></tr>`;
+
+  document.getElementById("alerts-procurement-total").textContent =
+    `Estimated restocking procurement cost: ₹${totalCost.toLocaleString("en-IN", {minimumFractionDigits:2})}`;
+}
+
+async function loadHistory() {
+  const itemId = document.getElementById("hist-filter-item").value.trim();
+  const data = await api("/api/history" + (itemId ? "?itemId=" + encodeURIComponent(itemId) : ""));
+  document.getElementById("hist-tbody").innerHTML = data.history.map(h => `
+    <tr>
+      <td class="mono">${esc(h.historyId)}</td>
+      <td class="mono">${esc(h.transactionDate)}</td>
+      <td class="mono">${esc(h.itemId)}</td>
+      <td>${esc(h.transactionType)}</td>
+      <td class="num">${h.quantityChanged > 0 ? "+" + h.quantityChanged : h.quantityChanged}</td>
+      <td>${esc(h.remarks)}</td>
+    </tr>
+  `).join("");
+}
+
+// Event Delegation for Dynamic Table Actions
+document.getElementById("matrix-body").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-jump-forecast]");
+  if (!tr) return;
+  switchView("forecasting");
+  selectPrediction(tr.dataset.jumpForecast);
+});
+
+document.getElementById("pred-tbody").addEventListener("click", e => {
+  const tr = e.target.closest("tr[data-pred-item]");
+  if (tr) selectPrediction(tr.dataset.predItem);
+});
+
+document.getElementById("inv-tbody").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-inv-action]");
+  if (!btn) return;
+  const item = state.inventory.find(x => x.itemId === btn.dataset.id);
+  if (!item) return;
+  const act = btn.dataset.invAction;
+
+  if (act === "add" || act === "adjust") {
+    const form = document.getElementById("form-stock-action");
+    form.itemId.value = item.itemId;
+    form.mode.value = act;
+    form.qty.value = act === "add" ? 10 : item.availableQuantity;
+    form.reason.value = "";
+    document.getElementById("stock-modal-title").textContent = act === "add" ? "Replenish Stock" : "Audit Stock Adjustment";
+    document.getElementById("stock-modal-sub").textContent = `${item.itemName} (${item.itemId}) — Current Stock: ${item.availableQuantity}`;
+    document.getElementById("stock-qty-label").textContent = act === "add" ? "Quantity to Add *" : "New Absolute Quantity *";
+    openModal("modal-stock-action");
+  } else if (act === "edit") {
+    const form = document.getElementById("form-add-item");
+    form.editMode.value = "edit";
+    form.itemId.value = item.itemId;
+    form.itemId.readOnly = true;
+    form.itemName.value = item.itemName;
+    form.category.value = item.category;
+    form.description.value = item.description;
+    form.availableQuantity.value = item.availableQuantity;
+    form.minimumStock.value = item.minimumStock;
+    form.price.value = item.price;
+    document.getElementById("item-qty-field").style.display = "none";
+    document.getElementById("item-modal-title").textContent = "Edit Inventory Item";
+    document.getElementById("item-modal-sub").textContent = `Updating catalog details for ${item.itemId}`;
+    openModal("modal-add-item");
+  } else if (act === "delete") {
+    openConfirmModal("Delete Inventory Item", `Delete ${item.itemName} (${item.itemId})? Items with demand history are protected.`, async () => {
+      try {
+        await api(`/api/inventory/${encodeURIComponent(item.itemId)}`, { method: "DELETE" });
+        toast("Item deleted.");
+        refreshAll();
+      } catch (err) { toast(err.message, true); }
+    });
+  }
+});
+
+document.getElementById("stu-tbody").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-stu-delete]");
+  if (!btn) return;
+  const studentId = btn.dataset.stuDelete;
+  openConfirmModal("Delete Student", `Delete student ${studentId}? Students with demand records are protected.`, async () => {
+    try {
+      await api(`/api/students/${encodeURIComponent(studentId)}`, { method: "DELETE" });
+      toast("Student deleted.");
+      refreshAll();
+    } catch (err) { toast(err.message, true); }
+  });
+});
+
+document.getElementById("dmd-tbody").addEventListener("click", e => {
+  const btn = e.target.closest("button[data-dmd-action]");
+  if (!btn) return;
+  const demandId = btn.dataset.id;
+  const action = btn.dataset.dmdAction;
+  const form = document.getElementById("form-demand-decision");
+  form.demandId.value = demandId;
+  form.action.value = action;
+  form.remarks.value = action === "issue"
+    ? "Approved and issued by Lab Coordinator"
+    : "Insufficient justification or budget limit";
+  document.getElementById("decision-title").textContent = action === "issue" ? `Approve & Issue ${demandId}` : `Reject ${demandId}`;
+  document.getElementById("decision-sub").textContent = action === "issue"
+    ? "Deducts stock atomically and logs STOCK_ISSUED history."
+    : "Marks request as REJECTED without modifying inventory stock.";
+  document.getElementById("decision-remarks-label").textContent = action === "issue" ? "Approval Remarks *" : "Rejection Reason *";
+  const submitBtn = document.getElementById("decision-submit-btn");
+  submitBtn.className = "btn " + (action === "issue" ? "btn-success" : "btn-primary");
+  submitBtn.textContent = action === "issue" ? "Approve & Issue" : "Reject Demand";
+  openModal("modal-demand-decision");
+});
+
+// Toolbar Modal Openers
+document.getElementById("btn-open-add-item").addEventListener("click", () => {
+  const form = document.getElementById("form-add-item");
+  form.reset();
+  form.editMode.value = "create";
+  form.itemId.readOnly = false;
+  document.getElementById("item-qty-field").style.display = "block";
+  document.getElementById("item-modal-title").textContent = "Add Inventory Item";
+  document.getElementById("item-modal-sub").textContent = "Leave Item ID blank to auto-generate (e.g. ITM-1007)";
+  openModal("modal-add-item");
+});
+
+document.getElementById("btn-open-add-student").addEventListener("click", () => {
+  document.getElementById("form-add-student").reset();
+  openModal("modal-add-student");
+});
+
+document.getElementById("btn-open-add-demand").addEventListener("click", () => {
+  document.getElementById("demand-student-select").innerHTML = state.students
+    .map(s => `<option value="${esc(s.studentId)}">${esc(s.studentName)} (${esc(s.rollNumber)})</option>`).join("");
+  document.getElementById("demand-item-select").innerHTML = state.inventory
+    .map(i => `<option value="${esc(i.itemId)}">${esc(i.itemName)} (Avail: ${i.availableQuantity})</option>`).join("");
+  openModal("modal-add-demand");
+});
+
+document.getElementById("btn-open-historical").addEventListener("click", () => {
+  document.getElementById("hist-item-select").innerHTML = state.inventory
+    .map(i => `<option value="${esc(i.itemId)}">${esc(i.itemName)} (${esc(i.itemId)})</option>`).join("");
+  openModal("modal-historical");
+});
+
+// Form Submissions
+document.getElementById("form-add-item").addEventListener("submit", async e => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  const isEdit = payload.editMode === "edit";
+  try {
+    if (isEdit) {
+      await api(`/api/inventory/${encodeURIComponent(payload.itemId)}`, {
+        method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+      });
+      toast("Inventory item updated!");
+    } else {
+      await api("/api/inventory", {
+        method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+      });
+      toast("Inventory item added!");
+    }
+    closeModal("modal-add-item");
+    e.target.reset();
+    refreshAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+document.getElementById("form-stock-action").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  const url = f.mode === "add"
+    ? `/api/inventory/${encodeURIComponent(f.itemId)}/add-stock`
+    : `/api/inventory/${encodeURIComponent(f.itemId)}/adjust-stock`;
+  const body = f.mode === "add"
+    ? { quantity: f.qty, remarks: f.reason }
+    : { newQuantity: f.qty, reason: f.reason };
+  try {
+    await api(url, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+    closeModal("modal-stock-action");
+    toast("Stock updated and audit history logged!");
+    refreshAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+document.getElementById("form-add-student").addEventListener("submit", async e => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    await api("/api/students", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    closeModal("modal-add-student");
+    e.target.reset();
+    toast("Student registered!");
+    refreshAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+document.getElementById("form-add-demand").addEventListener("submit", async e => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    await api("/api/demands", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+    closeModal("modal-add-demand");
+    e.target.reset();
+    toast("Demand request logged as PENDING.");
+    refreshAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+document.getElementById("form-demand-decision").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    await api(`/api/demands/${encodeURIComponent(f.demandId)}/${f.action}`, {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ remarks: f.remarks })
+    });
+    closeModal("modal-demand-decision");
+    toast(f.action === "issue"
+      ? `Demand ${f.demandId} issued! Stock deducted atomically.`
+      : `Demand ${f.demandId} rejected.`);
+    refreshAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+document.getElementById("form-historical").addEventListener("submit", async e => {
+  e.preventDefault();
+  const payload = Object.fromEntries(new FormData(e.target).entries());
+  try {
+    await api("/api/predictions/historical", {
+      method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload)
+    });
+    closeModal("modal-historical");
+    toast("Historical monthly demand recorded!");
+    refreshAll();
+  } catch (err) { toast(err.message, true); }
+});
+
+document.getElementById("btn-run-forecast").addEventListener("click", () => {
+  refreshAll();
+  toast("Forecast updated for " + document.getElementById("pred-target-month").value);
+});
+
+document.getElementById("btn-scan-now").addEventListener("click", async () => {
+  try {
+    const sys = await api("/api/monitor/scan", { method: "POST" });
+    renderSystem(sys);
+    toast("AlertMonitorDaemon woken via notifyAll()!");
+  } catch (err) { toast(err.message, true); }
+});
+
+["inv-search", "inv-cat-filter", "inv-status-filter"].forEach(id => {
+  document.getElementById(id).addEventListener("input", () => renderInventory(state.inventory, []));
+  document.getElementById(id).addEventListener("change", () => renderInventory(state.inventory, []));
+});
+document.getElementById("stu-search").addEventListener("input", () => renderStudents(state.students));
+document.getElementById("dmd-status-filter").addEventListener("change", () => renderDemands(state.demands));
+document.getElementById("hist-filter-item").addEventListener("input", loadHistory);
+
+document.getElementById("pred-target-month").value = defaultNextMonth();
+refreshAll();
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ public class TestRunner {
     public static void main(String[] args) {
         System.out.println("====================================================");
         System.out.println("           STOCKWISE AUTOMATED TEST SUITE           ");
-        System.out.println("   Evaluation 1: Core Java 17 In-Memory Verification");
+        System.out.println("   CE-4: Core Java, JDBC, Streams, Concurrency & Web");
         System.out.println("====================================================");
 
         List<Class<?>> testClasses = List.of(
@@ -21,7 +21,9 @@ public class TestRunner {
                 StudentServiceTest.class,
                 DemandServiceTest.class,
                 StockHistoryTest.class,
-                PredictionServiceTest.class
+                PredictionServiceTest.class,
+                FileAndStreamTest.class,
+                ConcurrencyAndJdbcTest.class
         );
 
         int totalTests = 0;

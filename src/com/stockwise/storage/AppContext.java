@@ -1,8 +1,8 @@
 package com.stockwise.storage;
 
-import com.stockwise.model.DemandStatus;
+import com.stockwise.concurrent.AlertMonitorDaemon;
+import com.stockwise.concurrent.DemandQueueProcessor;
 import com.stockwise.model.Inventory;
-import com.stockwise.model.Student;
 import com.stockwise.repository.DemandRepository;
 import com.stockwise.repository.HistoricalDemandRepository;
 import com.stockwise.repository.InMemoryDemandRepository;
@@ -15,22 +15,33 @@ import com.stockwise.repository.InventoryRepository;
 import com.stockwise.repository.PredictionRepository;
 import com.stockwise.repository.StockHistoryRepository;
 import com.stockwise.repository.StudentRepository;
+import com.stockwise.repository.jdbc.DatabaseManager;
+import com.stockwise.repository.jdbc.JdbcDemandRepository;
+import com.stockwise.repository.jdbc.JdbcHistoricalDemandRepository;
+import com.stockwise.repository.jdbc.JdbcInventoryRepository;
+import com.stockwise.repository.jdbc.JdbcPredictionRepository;
+import com.stockwise.repository.jdbc.JdbcStockHistoryRepository;
+import com.stockwise.repository.jdbc.JdbcStudentRepository;
 import com.stockwise.service.DemandService;
 import com.stockwise.service.InventoryService;
 import com.stockwise.service.PredictionService;
 import com.stockwise.service.ReportService;
 import com.stockwise.service.StockAlertService;
 import com.stockwise.service.StudentService;
+import com.stockwise.util.IDGenerator;
 
-import java.time.LocalDate;
 import java.time.YearMonth;
 
 /**
  * Shared Application Context implementing Inversion of Control (IoC).
- * Guarantees single-source-of-truth repository state across all business services.
+ * Guarantees single-source-of-truth repository state across Console UI, Web Server,
+ * Background Daemon, and Business Services.
+ * Supports seamless JDBC (MySQL/SQLite via lib/*.jar) with automatic In-Memory fallback.
  * Assigned to: Janvi (Shared Data Architecture)
  */
 public class AppContext {
+
+    private final DatabaseManager databaseManager;
 
     // Repositories (Contracts)
     private final InventoryRepository inventoryRepository;
@@ -47,15 +58,36 @@ public class AppContext {
     private final PredictionService predictionService;
     private final StockAlertService stockAlertService;
     private final ReportService reportService;
+    private final CsvFilePersistenceService filePersistenceService;
+
+    // Concurrency Workers
+    private final AlertMonitorDaemon alertMonitorDaemon;
+    private final DemandQueueProcessor demandQueueProcessor;
 
     public AppContext() {
-        // 1. Initialize shared in-memory repositories
-        this.inventoryRepository = new InMemoryInventoryRepository();
-        this.studentRepository = new InMemoryStudentRepository();
-        this.demandRepository = new InMemoryDemandRepository();
-        this.stockHistoryRepository = new InMemoryStockHistoryRepository();
-        this.historicalDemandRepository = new InMemoryHistoricalDemandRepository();
-        this.predictionRepository = new InMemoryPredictionRepository();
+        this(new DatabaseManager());
+    }
+
+    public AppContext(DatabaseManager databaseManager) {
+        this.databaseManager = databaseManager;
+        boolean jdbcReady = this.databaseManager.initialize();
+
+        // 1. Initialize shared repositories (JDBC if active, else In-Memory fallback)
+        if (jdbcReady) {
+            this.inventoryRepository = new JdbcInventoryRepository(this.databaseManager);
+            this.studentRepository = new JdbcStudentRepository(this.databaseManager);
+            this.demandRepository = new JdbcDemandRepository(this.databaseManager);
+            this.stockHistoryRepository = new JdbcStockHistoryRepository(this.databaseManager);
+            this.historicalDemandRepository = new JdbcHistoricalDemandRepository(this.databaseManager);
+            this.predictionRepository = new JdbcPredictionRepository(this.databaseManager);
+        } else {
+            this.inventoryRepository = new InMemoryInventoryRepository();
+            this.studentRepository = new InMemoryStudentRepository();
+            this.demandRepository = new InMemoryDemandRepository();
+            this.stockHistoryRepository = new InMemoryStockHistoryRepository();
+            this.historicalDemandRepository = new InMemoryHistoricalDemandRepository();
+            this.predictionRepository = new InMemoryPredictionRepository();
+        }
 
         // 2. Wire services with shared repository instances
         this.inventoryService = new InventoryService(
@@ -97,13 +129,43 @@ public class AppContext {
                 this.historicalDemandRepository,
                 this.predictionService
         );
+
+        this.filePersistenceService = new CsvFilePersistenceService(this);
+        this.alertMonitorDaemon = new AlertMonitorDaemon(this.stockAlertService, 15000L);
+        this.demandQueueProcessor = new DemandQueueProcessor(64);
+
+        syncExistingIdSequences();
+    }
+
+    private void syncExistingIdSequences() {
+        inventoryRepository.findAll().forEach(i -> IDGenerator.syncFromExistingId(i.getItemId()));
+        studentRepository.findAll().forEach(s -> IDGenerator.syncFromExistingId(s.getStudentId()));
+        demandRepository.findAll().forEach(d -> IDGenerator.syncFromExistingId(d.getDemandId()));
+        stockHistoryRepository.findAll().forEach(h -> IDGenerator.syncFromExistingId(h.getHistoryId()));
+        historicalDemandRepository.findAll().forEach(hd -> IDGenerator.syncFromExistingId(hd.getId()));
+        predictionRepository.findAll().forEach(p -> IDGenerator.syncFromExistingId(p.getPredictionId()));
+    }
+
+    public void startBackgroundWorkers() {
+        demandQueueProcessor.start();
+        alertMonitorDaemon.start();
+        demandQueueProcessor.publish("SYSTEM", "StockWise initialized (" + databaseManager.getStatusMessage() + ")");
+    }
+
+    public void stopBackgroundWorkers() {
+        alertMonitorDaemon.stop();
+        demandQueueProcessor.shutdownAndAwait(500L);
     }
 
     /**
-     * Seeds initial academic inventory, students, historical consumption, and demand records.
-     * Provides an out-of-the-box rich dataset for college viva demonstrations.
+     * Seeds initial academic inventory, students, historical consumption, and demand records
+     * only if the backing repository is currently empty.
      */
     public void seedInitialData() {
+        if (inventoryRepository.count() > 0 || studentRepository.count() > 0) {
+            return;
+        }
+
         // --- 1. Seed Inventory Items ---
         inventoryService.addItem("ITM-1001", "Arduino Uno R3", "Lab Equipment",
                 "Microcontroller board for IoT & Embedded Systems lab", 25, 550.00, 10);
@@ -140,49 +202,46 @@ public class AppContext {
                 "Computer Science", "priya.patel@college.edu", "9876543214");
 
         // --- 3. Seed Historical Monthly Consumption ---
-        // Dynamically compute the three previous completed calendar months relative to next month
         YearMonth nextMonth = YearMonth.now().plusMonths(1);
         YearMonth m1 = nextMonth.minusMonths(3);
         YearMonth m2 = nextMonth.minusMonths(2);
         YearMonth m3 = nextMonth.minusMonths(1);
 
-        // ITM-1001: Historical demand: m1=15, m2=20, m3=25 -> Average = 20.0
         predictionService.recordHistoricalDemand("ITM-1001", m1.getYear(), m1.getMonthValue(), 15, "Semester lab consumption");
         predictionService.recordHistoricalDemand("ITM-1001", m2.getYear(), m2.getMonthValue(), 20, "Semester lab consumption");
         predictionService.recordHistoricalDemand("ITM-1001", m3.getYear(), m3.getMonthValue(), 25, "Project exhibition preparation");
 
-        // ITM-1002: Historical demand: m1=20, m2=25, m3=30 -> Average = 25.0
-        // Current Stock = 8, Min Stock = 15 -> Restock = 25 + 15 - 8 = 32 units!
         predictionService.recordHistoricalDemand("ITM-1002", m1.getYear(), m1.getMonthValue(), 20, "Introductory Electronics workshop");
         predictionService.recordHistoricalDemand("ITM-1002", m2.getYear(), m2.getMonthValue(), 25, "Mid-term circuit lab");
         predictionService.recordHistoricalDemand("ITM-1002", m3.getYear(), m3.getMonthValue(), 30, "Hardware hackathon requirements");
 
-        // ITM-1004: Multimeter: m1=5, m2=5, m3=5 -> Average = 5.0
         predictionService.recordHistoricalDemand("ITM-1004", m1.getYear(), m1.getMonthValue(), 5, "Physics & Basic Elec labs");
         predictionService.recordHistoricalDemand("ITM-1004", m2.getYear(), m2.getMonthValue(), 5, "Instrumentation lab");
         predictionService.recordHistoricalDemand("ITM-1004", m3.getYear(), m3.getMonthValue(), 5, "Project phase 1 testing");
 
-        // ITM-1005: Wires: m1=30, m2=40, m3=50 -> Average = 40.0
         predictionService.recordHistoricalDemand("ITM-1005", m1.getYear(), m1.getMonthValue(), 30, "Robotics club projects");
         predictionService.recordHistoricalDemand("ITM-1005", m2.getYear(), m2.getMonthValue(), 40, "Robotics club projects");
         predictionService.recordHistoricalDemand("ITM-1005", m3.getYear(), m3.getMonthValue(), 50, "Annual project demo");
 
-        // ITM-1006 (Soldering kit) deliberately has ONLY m1 seeded, leaving m2 and m3 missing,
-        // allowing students to demonstrate INSUFFICIENT HISTORY detection!
         predictionService.recordHistoricalDemand("ITM-1006", m1.getYear(), m1.getMonthValue(), 10, "Workshop tools usage");
 
         // --- 4. Seed Demands & Issued Records ---
-        // A pending demand for ITM-1001
         demandService.submitDemand("STU-1001", "ITM-1001", 3, "Mini-project IoT sensor node");
-        // A pending demand for ITM-1002
         demandService.submitDemand("STU-1003", "ITM-1002", 2, "Analog filters experiment");
-        // A demand that was approved and issued
         var issuedDmd1 = demandService.submitDemand("STU-1002", "ITM-1004", 2, "Digital electronics lab practical");
         demandService.issueDemand(issuedDmd1.getDemandId(), "Approved by Lab In-Charge Dr. Verma");
-        // A demand that was rejected
         var rejectedDmd1 = demandService.submitDemand("STU-1004", "ITM-1003", 4, "Personal weekend project");
         demandService.rejectDemand(rejectedDmd1.getDemandId(), "Personal projects not covered by lab allocation");
+
+        // Sync ID sequences after seeding explicit IDs
+        syncExistingIdSequences();
     }
+
+    // Getters for Infrastructure
+    public DatabaseManager getDatabaseManager() { return databaseManager; }
+    public CsvFilePersistenceService getFilePersistenceService() { return filePersistenceService; }
+    public AlertMonitorDaemon getAlertMonitorDaemon() { return alertMonitorDaemon; }
+    public DemandQueueProcessor getDemandQueueProcessor() { return demandQueueProcessor; }
 
     // Getters for Repositories
     public InventoryRepository getInventoryRepository() { return inventoryRepository; }

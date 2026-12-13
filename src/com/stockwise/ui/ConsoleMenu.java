@@ -20,6 +20,7 @@ import com.stockwise.service.StudentService;
 import com.stockwise.storage.AppContext;
 import com.stockwise.util.DateUtils;
 
+import java.nio.file.Path;
 import java.time.YearMonth;
 import java.util.List;
 
@@ -60,10 +61,11 @@ public class ConsoleMenu {
             System.out.println("  5. Demand Prediction");
             System.out.println("  6. Stock Alerts");
             System.out.println("  7. Dashboard and Reports");
-            System.out.println("  8. Exit");
+            System.out.println("  8. File Export/Import & System Status");
+            System.out.println("  9. Exit");
             System.out.println("====================================================");
 
-            int choice = input.readInt("Enter your choice (1-8): ", 1, 8);
+            int choice = input.readInt("Enter your choice (1-9): ", 1, 9);
             System.out.println();
 
             try {
@@ -75,7 +77,8 @@ public class ConsoleMenu {
                     case 5 -> handlePredictionMenu();
                     case 6 -> handleStockAlertsMenu();
                     case 7 -> handleReportsMenu();
-                    case 8 -> {
+                    case 8 -> handleSystemToolsMenu();
+                    case 9 -> {
                         System.out.println("====================================================");
                         System.out.println("   Thank you for using StockWise.");
                         System.out.println("   Smart Inventory. Smarter Decisions.");
@@ -906,10 +909,11 @@ public class ConsoleMenu {
             System.out.println("  4. Demand Status Breakdown Report");
             System.out.println("  5. Monthly Demand Summary Report");
             System.out.println("  6. Stock Movement Report");
-            System.out.println("  7. Return to Main Menu");
+            System.out.println("  7. 2D Consumption Matrix & Category Summary");
+            System.out.println("  8. Return to Main Menu");
             System.out.println("====================================================");
 
-            int choice = input.readInt("Enter your choice (1-7): ", 1, 7);
+            int choice = input.readInt("Enter your choice (1-8): ", 1, 8);
             System.out.println();
 
             try {
@@ -920,7 +924,8 @@ public class ConsoleMenu {
                     case 4 -> showDemandReport();
                     case 5 -> showMonthlyDemandReport();
                     case 6 -> showStockMovementReport();
-                    case 7 -> back = true;
+                    case 7 -> showConsumptionMatrixReport();
+                    case 8 -> back = true;
                 }
             } catch (StockWiseException e) {
                 System.out.println("\n  [ERROR] " + e.getMessage());
@@ -1044,5 +1049,96 @@ public class ConsoleMenu {
         List<StockHistory> all = context.getStockHistoryRepository().findAll();
         System.out.println("--- Stock Movement & Audit Trail Summary (" + all.size() + " total movements) ---");
         viewHistory(all, "Stock Audit Movements");
+    }
+
+    private void showConsumptionMatrixReport() {
+        ReportService.ConsumptionMatrix cm = reportService.getConsumptionMatrix();
+        System.out.println("--- 2D Consumption & Forecast Matrix (int[][] + Stream API) ---");
+        TableFormatter matrixTable = new TableFormatter(
+                "Item ID", "Item Name",
+                cm.colHeaders[0], cm.colHeaders[1], cm.colHeaders[2],
+                cm.colHeaders[3], cm.colHeaders[4]
+        );
+        for (int r = 0; r < cm.rowItemIds.length; r++) {
+            matrixTable.addRow(
+                    cm.rowItemIds[r],
+                    cm.rowItemNames[r],
+                    cm.values[r][0] < 0 ? "MISSING" : cm.values[r][0],
+                    cm.values[r][1] < 0 ? "MISSING" : cm.values[r][1],
+                    cm.values[r][2] < 0 ? "MISSING" : cm.values[r][2],
+                    cm.values[r][3] < 0 ? "N/A" : cm.values[r][3],
+                    cm.values[r][4]
+            );
+        }
+        matrixTable.print();
+
+        System.out.println("\n--- Category Valuation Summary (Stream Grouping) ---");
+        TableFormatter catTable = new TableFormatter("Category", "SKUs", "Total Units", "Total Valuation");
+        for (ReportService.CategoryValuationSummary cs : reportService.getCategoryValuationSummary()) {
+            catTable.addRow(cs.category, cs.itemCount, cs.totalUnits, String.format("%.2f", cs.totalValue));
+        }
+        catTable.print();
+        input.waitForEnter();
+    }
+
+    private void handleSystemToolsMenu() {
+        boolean back = false;
+        while (!back) {
+            printBrandHeader("FILE STREAMS, JDBC & CONCURRENCY");
+            System.out.println("  Persistence: " + context.getDatabaseManager().getStatusMessage());
+            System.out.println("  Monitor Daemon: " + (context.getAlertMonitorDaemon().isRunning() ? "ACTIVE" : "STOPPED")
+                    + " | Scans: " + context.getAlertMonitorDaemon().getScanCount()
+                    + " | Last Scan: " + context.getAlertMonitorDaemon().getLastScanTimestamp());
+            System.out.println("----------------------------------------------------");
+            System.out.println("  1. Export All Collections to CSV (data/*.csv)");
+            System.out.println("  2. Import Inventory Items from CSV (StreamTokenizer)");
+            System.out.println("  3. Write & Verify Binary Audit Snapshot (FileOutputStream)");
+            System.out.println("  4. Trigger Background Alert Scan (notifyAll)");
+            System.out.println("  5. Return to Main Menu");
+            System.out.println("====================================================");
+
+            int choice = input.readInt("Enter your choice (1-5): ", 1, 5);
+            try {
+                switch (choice) {
+                    case 1 -> {
+                        var fps = context.getFilePersistenceService();
+                        fps.exportCsvToFile("inventory", Path.of("data", "inventory.csv"));
+                        fps.exportCsvToFile("students", Path.of("data", "students.csv"));
+                        fps.exportCsvToFile("demands", Path.of("data", "demands.csv"));
+                        fps.exportCsvToFile("history", Path.of("data", "stock_history.csv"));
+                        System.out.println("  [OK] Exported CSV files to ./data/ directory.");
+                        input.waitForEnter();
+                    }
+                    case 2 -> {
+                        String pathStr = input.readString("Enter CSV file path (e.g., data/inventory.csv): ");
+                        var report = context.getFilePersistenceService().importInventoryFromFile(Path.of(pathStr));
+                        System.out.println("  [OK] Imported: " + report.importedCount + " | Skipped: " + report.skippedCount);
+                        for (String msg : report.messages) {
+                            System.out.println("    - " + msg);
+                        }
+                        input.waitForEnter();
+                    }
+                    case 3 -> {
+                        var fps = context.getFilePersistenceService();
+                        Path snapPath = fps.writeBinaryAuditSnapshot(Path.of("data", "audit_snapshot.dat"));
+                        var summary = fps.readBinaryAuditSnapshot(snapPath);
+                        System.out.println("  [OK] Binary snapshot verified: " + summary.magicHeader
+                                + " | Items: " + summary.itemCount
+                                + " | History: " + summary.historyCount
+                                + " | Size: " + summary.fileSizeBytes + " bytes");
+                        input.waitForEnter();
+                    }
+                    case 4 -> {
+                        context.getAlertMonitorDaemon().triggerImmediateScan();
+                        System.out.println("  [OK] Wake-up signal (notifyAll) sent to AlertMonitorDaemon.");
+                        input.waitForEnter();
+                    }
+                    case 5 -> back = true;
+                }
+            } catch (Exception e) {
+                System.out.println("\n  [ERROR] " + e.getMessage());
+                input.waitForEnter();
+            }
+        }
     }
 }
