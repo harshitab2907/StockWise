@@ -363,7 +363,8 @@ Each team member has dedicated ownership of specific components, matching the te
   - `src/com/stockwise/util/IDGenerator.java`
   - `src/com/stockwise/util/ValidationUtils.java`
   - `src/com/stockwise/util/DateUtils.java`
-  - `PROJECT_CONTRACTS.md` & Evaluation 2 JDBC migration design
+  - `src/com/stockwise/repository/jdbc/*` (`DatabaseManager`, `Jdbc*Repository` implementations)
+  - `sql/schema.sql`, `config/db.properties`, and `PROJECT_CONTRACTS.md`
 
 ### Member 3: Anmol
 - **Branch:** `anmol-inventory`
