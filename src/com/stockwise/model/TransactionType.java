@@ -1,9 +1,5 @@
 package com.stockwise.model;
 
-/**
- * Categorizes the types of stock movements in Stock History.
- * Assigned to: Anmol / Janvi (Stock Tracking)
- */
 public enum TransactionType {
     STOCK_ADDED("Stock Added"),
     STOCK_ISSUED("Stock Issued"),

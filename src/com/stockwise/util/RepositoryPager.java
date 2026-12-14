@@ -9,15 +9,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-/**
- * Generic query, filtering, sorting, and pagination utility demonstrating
- * Java Generics, bounded wildcards, Lambda expressions, and the Stream API.
- */
 public class RepositoryPager<T> {
 
-    /**
-     * Generic paginated result container.
-     */
     public static class PageResult<E> {
         private final List<E> items;
         private final int page;
@@ -46,10 +39,6 @@ public class RepositoryPager<T> {
         this.source = Objects.requireNonNull(source, "Source collection cannot be null");
     }
 
-    /**
-     * Filters, sorts, and paginates a collection using Stream intermediate operations:
-     * filter(), sorted(), distinct(), skip(), and limit().
-     */
     public PageResult<T> query(Predicate<? super T> filter,
                                Comparator<? super T> sorter,
                                int page,
@@ -74,9 +63,6 @@ public class RepositoryPager<T> {
         return new PageResult<>(pageItems, safePage, safeSize, allMatching.size());
     }
 
-    /**
-     * Extracts sorted distinct projected values using map(), distinct(), and sorted().
-     */
     public <R extends Comparable<? super R>> List<R> extractDistinctSorted(Function<? super T, ? extends R> mapper) {
         return source.stream()
                 .map(mapper)

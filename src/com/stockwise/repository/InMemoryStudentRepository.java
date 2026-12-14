@@ -9,10 +9,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * In-memory thread-safe implementation of StudentRepository.
- * Assigned to: Janvi / Sidak
- */
 public class InMemoryStudentRepository implements StudentRepository {
     private final Map<String, Student> studentStore = new LinkedHashMap<>();
 

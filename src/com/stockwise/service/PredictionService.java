@@ -28,11 +28,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * Intelligent demand prediction service implementing explainable 3-month moving average forecasting.
- * Enforces strict historical data completeness and safe restocking calculations.
- * Assigned to: Harshita (Demand Prediction)
- */
 public class PredictionService {
 
     private final InventoryRepository inventoryRepository;
@@ -53,10 +48,6 @@ public class PredictionService {
         this.stockHistoryRepository = stockHistoryRepository;
     }
 
-    /**
-     * Records an explicit monthly historical consumption for an item.
-     * Does NOT mutate active stock or create student demands.
-     */
     public synchronized HistoricalDemand recordHistoricalDemand(String itemId, int year, int month,
                                                                 int consumedQuantity, String remarks) {
         ValidationUtils.requireNonEmpty(itemId, "Item ID");
@@ -69,7 +60,6 @@ public class PredictionService {
             throw new ValidationException("Invalid year: " + year + ". Must be between 2000 and 2100.");
         }
 
-        // Verify item exists
         Inventory item = inventoryRepository.findById(itemId.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Inventory item with ID '" + itemId + "' not found."));
 
@@ -84,7 +74,6 @@ public class PredictionService {
         HistoricalDemand hd = new HistoricalDemand(id, item.getItemId(), targetYm, consumedQuantity, remarks);
         historicalDemandRepository.save(hd);
 
-        // Audit log in stock history (quantityChanged = 0 so active stock is unchanged)
         StockHistory history = new StockHistory(
                 IDGenerator.generateHistoryId(),
                 item.getItemId(),
@@ -99,11 +88,6 @@ public class PredictionService {
         return hd;
     }
 
-    /**
-     * Evaluates monthly consumption and coverage for a specific YearMonth.
-     * Combines verified historical records and actual ISSUED demands.
-     * Excludes PENDING and REJECTED demands.
-     */
     public MonthConsumption evaluateMonthCoverage(String itemId, YearMonth ym) {
         Optional<HistoricalDemand> hdOpt = historicalDemandRepository.findByItemIdAndYearMonth(itemId, ym);
 
@@ -129,10 +113,6 @@ public class PredictionService {
         }
     }
 
-    /**
-     * Generates a 3-month moving average prediction for the specified item and target month.
-     * If targetMonth is null, defaults to next calendar month.
-     */
     public synchronized Prediction predictDemandForItem(String itemId, YearMonth targetMonth) {
         ValidationUtils.requireNonEmpty(itemId, "Item ID");
         Inventory item = inventoryRepository.findById(itemId.trim())
@@ -140,7 +120,6 @@ public class PredictionService {
 
         YearMonth target = (targetMonth != null) ? targetMonth : YearMonth.now().plusMonths(1);
 
-        // Previous three completed calendar months: T-3, T-2, T-1
         YearMonth m1 = target.minusMonths(3);
         YearMonth m2 = target.minusMonths(2);
         YearMonth m3 = target.minusMonths(1);
@@ -184,7 +163,6 @@ public class PredictionService {
             int safetyStock = item.getMinimumStock();
             int currentStock = item.getAvailableQuantity();
 
-            // Formula: MAX(0, ceil(Predicted Demand + Safety Stock - Current Stock))
             int suggestedRestock = Math.max(0, (int) Math.ceil(predictedDemand + safetyStock - currentStock));
             boolean isHighDemand = predictedDemand > currentStock;
 
@@ -214,9 +192,6 @@ public class PredictionService {
         return prediction;
     }
 
-    /**
-     * Runs demand prediction for all items in inventory for the target month.
-     */
     public synchronized List<Prediction> predictForAllItems(YearMonth targetMonth) {
         YearMonth target = (targetMonth != null) ? targetMonth : YearMonth.now().plusMonths(1);
         List<Inventory> allItems = inventoryRepository.findAll();

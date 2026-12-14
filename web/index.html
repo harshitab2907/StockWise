@@ -40,7 +40,6 @@
     line-height: 1.45;
   }
 
-  /* Sidebar */
   .sidebar {
     width: 256px;
     background: linear-gradient(180deg, var(--sidebar) 0%, var(--sidebar-2) 100%);
@@ -133,7 +132,6 @@
   }
   .sidebar-foot strong { color: #f3f4f6; display: block; margin-bottom: 3px; }
 
-  /* Main Area */
   .main {
     flex: 1;
     display: flex;
@@ -197,7 +195,6 @@
   .view.active { display: block; }
   @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Grids & Cards */
   .kpi-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -269,7 +266,6 @@
   .card-title { font-size: 15px; font-weight: 700; }
   .card-sub { font-size: 12px; color: var(--muted); }
 
-  /* Controls & Buttons */
   .toolbar {
     display: flex;
     align-items: center;
@@ -328,7 +324,6 @@
   .btn-danger { color: var(--crimson); border-color: #fecaca; background: var(--crimson-soft); }
   .btn-danger:hover { background: #fee2e2; border-color: #fca5a5; }
 
-  /* Tables */
   .table-wrap { overflow-x: auto; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th {
@@ -354,7 +349,6 @@
   .num { text-align: right; font-family: var(--mono); }
   .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
-  /* Heatmap cells */
   .heat {
     display: inline-block;
     min-width: 50px;
@@ -367,13 +361,11 @@
   }
   .heat-miss { background: #fef2f2; color: var(--crimson); border: 1px dashed #fca5a5; }
 
-  /* Category progress bars */
   .cat-row { margin-bottom: 12px; }
   .cat-meta { display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 5px; }
   .bar-track { height: 8px; border-radius: 999px; background: #ece8df; overflow: hidden; }
   .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #dc2626 0%, #991b1b 100%); transition: width 0.35s ease; }
 
-  /* Formula & Status Box */
   .formula-box {
     background: var(--surface-alt);
     border: 1px solid var(--border);
@@ -384,7 +376,6 @@
     line-height: 1.65;
   }
 
-  /* Event stream */
   .event-list {
     max-height: 230px;
     overflow-y: auto;
@@ -399,7 +390,6 @@
   .event-item { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
   .event-item:last-child { border-bottom: none; }
 
-  /* Modals */
   .modal-backdrop {
     position: fixed; inset: 0;
     background: rgba(15, 23, 42, 0.56);
@@ -427,7 +417,6 @@
   .field input, .field select, .field textarea { width: 100%; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 
-  /* Toast */
   .toast {
     position: fixed;
     right: 22px;
@@ -447,7 +436,6 @@
   .toast.err { background: var(--crimson); }
   .toast.ok { background: var(--emerald); }
 
-  /* Donut legend */
   .donut-wrap { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
   .legend-list { display: grid; gap: 7px; font-size: 12.5px; flex: 1; }
   .legend-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
@@ -521,7 +509,6 @@
   </header>
 
   <main class="content">
-    <!-- OVERVIEW -->
     <section class="view active" id="view-overview">
       <div class="kpi-grid">
         <div class="card kpi-card" style="--accent:#1d4ed8;--accent-soft:#eff6ff;">
@@ -625,7 +612,6 @@
       </div>
     </section>
 
-    <!-- INVENTORY -->
     <section class="view" id="view-inventory">
       <div class="card">
         <div class="toolbar">
@@ -656,7 +642,6 @@
       </div>
     </section>
 
-    <!-- STUDENTS -->
     <section class="view" id="view-students">
       <div class="card">
         <div class="toolbar">
@@ -676,7 +661,6 @@
       </div>
     </section>
 
-    <!-- DEMANDS -->
     <section class="view" id="view-demands">
       <div class="card">
         <div class="toolbar">
@@ -701,7 +685,6 @@
       </div>
     </section>
 
-    <!-- FORECASTING -->
     <section class="view" id="view-forecasting">
       <div class="toolbar">
         <div class="toolbar-left">
@@ -748,7 +731,6 @@
       </div>
     </section>
 
-    <!-- ALERTS & AUDIT -->
     <section class="view" id="view-alerts">
       <div class="card" style="margin-bottom:16px;">
         <div class="card-head">
@@ -786,7 +768,6 @@
   </main>
 </div>
 
-<!-- MODALS -->
 <div class="modal-backdrop" id="modal-add-item">
   <div class="modal">
     <h3 id="item-modal-title">Add Inventory Item</h3>
@@ -1078,7 +1059,6 @@ function renderDashboard(dash, items) {
   document.getElementById("kpi-risk-sub").textContent = `Low: ${dash.lowStockCount} | Out of Stock: ${dash.outOfStockCount}`;
   document.getElementById("kpi-high").textContent = dash.highDemandCount;
 
-  // Stock Health Donut SVG
   const inCount = Math.max(0, dash.totalItems - dash.lowStockCount - dash.outOfStockCount);
   const lowCount = dash.lowStockCount;
   const outCount = dash.outOfStockCount;
@@ -1107,7 +1087,6 @@ function renderDashboard(dash, items) {
     </div>
   `;
 
-  // 2D Matrix Heatmap
   const m = dash.matrix;
   document.getElementById("matrix-head").innerHTML =
     `<th>Item</th>` + m.colHeaders.map(h => `<th class="num">${esc(h)}</th>`).join("");
@@ -1124,7 +1103,6 @@ function renderDashboard(dash, items) {
     return `<tr style="cursor:pointer;" data-jump-forecast="${esc(id)}"><td><div style="font-weight:600">${esc(m.rowItemNames[r])}</div><div class="mono" style="color:var(--muted);font-size:11px;">${esc(id)}</div></td>${cells}</tr>`;
   }).join("");
 
-  // Category Bars
   const maxCat = Math.max(1, ...dash.categories.map(c => c.totalValue));
   document.getElementById("category-bars").innerHTML = dash.categories.map(c => {
     const pct = Math.round((c.totalValue / maxCat) * 100);
@@ -1134,7 +1112,6 @@ function renderDashboard(dash, items) {
     </div>`;
   }).join("");
 
-  // Recent History
   document.getElementById("overview-history").innerHTML = dash.recentTransactions.map(h =>
     `<tr>
       <td class="mono">${esc(h.historyId)}</td>
@@ -1353,7 +1330,6 @@ async function loadHistory() {
   `).join("");
 }
 
-// Event Delegation for Dynamic Table Actions
 document.getElementById("matrix-body").addEventListener("click", e => {
   const tr = e.target.closest("tr[data-jump-forecast]");
   if (!tr) return;
@@ -1444,7 +1420,6 @@ document.getElementById("dmd-tbody").addEventListener("click", e => {
   openModal("modal-demand-decision");
 });
 
-// Toolbar Modal Openers
 document.getElementById("btn-open-add-item").addEventListener("click", () => {
   const form = document.getElementById("form-add-item");
   form.reset();
@@ -1475,7 +1450,6 @@ document.getElementById("btn-open-historical").addEventListener("click", () => {
   openModal("modal-historical");
 });
 
-// Form Submissions
 document.getElementById("form-add-item").addEventListener("submit", async e => {
   e.preventDefault();
   const payload = Object.fromEntries(new FormData(e.target).entries());

@@ -42,10 +42,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Predicate;
 
-/**
- * Embedded Java HttpServer exposing the StockWise REST API and single-file web frontend.
- * Uses only standard JDK com.sun.net.httpserver.HttpServer with zero external frameworks.
- */
 public class StockWiseWebServer {
 
     private final AppContext context;
@@ -99,10 +95,6 @@ public class StockWiseWebServer {
     public int getPort() {
         return server != null ? server.getAddress().getPort() : port;
     }
-
-    // -------------------------------------------------------------------------
-    // ROUTE HANDLERS
-    // -------------------------------------------------------------------------
 
     private void handleRoot(HttpExchange ex) throws IOException {
         String path = ex.getRequestURI().getPath();
@@ -192,7 +184,6 @@ public class StockWiseWebServer {
         InventoryService invService = context.getInventoryService();
 
         try {
-            // Sub-routes: /api/inventory/{id}, /api/inventory/{id}/add-stock, /api/inventory/{id}/adjust-stock
             String suffix = path.length() > "/api/inventory".length()
                     ? path.substring("/api/inventory".length())
                     : "";
@@ -632,10 +623,6 @@ public class StockWiseWebServer {
             handleException(ex, e);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // HTTP HELPERS
-    // -------------------------------------------------------------------------
 
     private void handleException(HttpExchange ex, Exception e) throws IOException {
         int status = 500;

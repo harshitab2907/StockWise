@@ -14,10 +14,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/**
- * JDBC implementation of StockHistoryRepository using PreparedStatement and ResultSet mapping.
- * Assigned to: Janvi / Anmol
- */
 public class JdbcStockHistoryRepository implements StockHistoryRepository {
 
     private final DatabaseManager dbManager;

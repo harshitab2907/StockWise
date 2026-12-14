@@ -10,11 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * In-memory thread-safe implementation of HistoricalDemandRepository.
- * Keyed by compound key (itemId + ":" + yearMonth).
- * Assigned to: Janvi / Harshita
- */
 public class InMemoryHistoricalDemandRepository implements HistoricalDemandRepository {
     private final Map<String, HistoricalDemand> demandStore = new LinkedHashMap<>();
 

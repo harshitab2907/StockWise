@@ -2,9 +2,6 @@ package com.stockwise;
 
 import java.util.Objects;
 
-/**
- * Lightweight, zero-dependency assertion framework for automated tests.
- */
 public class TestAssertions {
 
     public static class AssertionFailureException extends RuntimeException {

@@ -4,10 +4,6 @@ import com.stockwise.exception.ValidationException;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Represents a student request for an inventory item.
- * Assigned to: Sidak (Demand Management)
- */
 public class DemandRecord {
     private String demandId;
     private String studentId;
@@ -60,8 +56,6 @@ public class DemandRecord {
             throw new ValidationException("Requested quantity must be greater than zero: " + quantity);
         }
     }
-
-    // Getters and Setters
 
     public String getDemandId() {
         return demandId;

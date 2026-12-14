@@ -6,9 +6,6 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-/**
- * Date and YearMonth formatting and parsing utility.
- */
 public class DateUtils {
 
     public static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
@@ -32,9 +29,6 @@ public class DateUtils {
         return yearMonth.format(MONTH_ISO_FORMATTER);
     }
 
-    /**
-     * Parses year-month strings such as '2026-08' or '08/2026'.
-     */
     public static YearMonth parseYearMonth(String input) {
         if (input == null || input.trim().isEmpty()) {
             throw new ValidationException("Month input cannot be empty.");

@@ -9,10 +9,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * In-memory thread-safe implementation of PredictionRepository.
- * Assigned to: Janvi / Harshita
- */
 public class InMemoryPredictionRepository implements PredictionRepository {
     private final Map<String, Prediction> predictionStore = new LinkedHashMap<>();
 
@@ -34,7 +30,7 @@ public class InMemoryPredictionRepository implements PredictionRepository {
     @Override
     public synchronized List<Prediction> findAll() {
         List<Prediction> copy = new ArrayList<>(predictionStore.values());
-        Collections.reverse(copy); // latest first
+        Collections.reverse(copy);
         return copy;
     }
 

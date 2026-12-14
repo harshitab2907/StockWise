@@ -10,11 +10,6 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Background daemon monitor demonstrating Java Multithreading:
- * Runnable, Thread lifecycle, setDaemon(true), priority, synchronized guarded blocks,
- * wait()/notifyAll(), and clean interrupt() shutdown.
- */
 public class AlertMonitorDaemon implements Runnable {
 
     private final StockAlertService stockAlertService;
@@ -74,13 +69,9 @@ public class AlertMonitorDaemon implements Runnable {
             this.scanCount.incrementAndGet();
             this.lastScanTimestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         } catch (Exception ignored) {
-            // Keep daemon resilient against transient state changes
         }
     }
 
-    /**
-     * Wakes the sleeping daemon thread immediately using notifyAll().
-     */
     public void triggerImmediateScan() {
         synchronized (monitorLock) {
             scanRequested = true;

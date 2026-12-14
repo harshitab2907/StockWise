@@ -11,10 +11,6 @@ import com.stockwise.util.ValidationUtils;
 
 import java.util.List;
 
-/**
- * Service managing student registration, profile updates, and query operations.
- * Assigned to: Sidak (Student Management)
- */
 public class StudentService {
 
     private final StudentRepository studentRepository;
@@ -86,7 +82,6 @@ public class StudentService {
     public synchronized boolean deleteStudent(String studentId) {
         Student student = getStudentById(studentId);
 
-        // Academic business rule: verify no dependent demands exist
         int demandCount = demandRepository.findByStudentId(studentId).size();
         if (demandCount > 0) {
             throw new ValidationException("Cannot delete student '" + student.getStudentName() + "' (" + studentId +

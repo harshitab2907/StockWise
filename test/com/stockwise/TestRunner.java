@@ -5,9 +5,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Standard Java test runner executing all module test suites without external dependencies.
- */
 public class TestRunner {
 
     public static void main(String[] args) {

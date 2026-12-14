@@ -4,10 +4,6 @@ import com.stockwise.exception.ValidationException;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-/**
- * Represents a student registered in the college inventory system.
- * Assigned to: Sidak (Student Management)
- */
 public class Student {
     private String studentId;
     private String studentName;
@@ -70,8 +66,6 @@ public class Student {
             throw new ValidationException("Invalid phone number format: '" + phoneNumber + "'. Must be 7-20 digits.");
         }
     }
-
-    // Getters and Setters
 
     public String getStudentId() {
         return studentId;

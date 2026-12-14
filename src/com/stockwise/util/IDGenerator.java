@@ -2,10 +2,6 @@ package com.stockwise.util;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * Thread-safe ID Generator providing standardized, formatted business keys.
- * Assigned to: Janvi (Shared Data Architecture)
- */
 public class IDGenerator {
 
     private static final AtomicInteger ITEM_SEQ = new AtomicInteger(1000);
@@ -16,7 +12,6 @@ public class IDGenerator {
     private static final AtomicInteger PREDICTION_SEQ = new AtomicInteger(1000);
 
     private IDGenerator() {
-        // Utility class
     }
 
     public static String generateItemId() {
@@ -43,9 +38,6 @@ public class IDGenerator {
         return "PRD-" + PREDICTION_SEQ.incrementAndGet();
     }
 
-    /**
-     * Resets counters to base for automated unit test isolation.
-     */
     public static void resetSequences() {
         ITEM_SEQ.set(1000);
         STUDENT_SEQ.set(1000);
@@ -55,9 +47,6 @@ public class IDGenerator {
         PREDICTION_SEQ.set(1000);
     }
 
-    /**
-     * Advances sequence counters past any IDs already loaded from JDBC persistence.
-     */
     public static void syncFromExistingId(String id) {
         if (id == null) return;
         int dash = id.indexOf('-');

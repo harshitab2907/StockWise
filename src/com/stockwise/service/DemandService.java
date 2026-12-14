@@ -19,11 +19,6 @@ import com.stockwise.util.ValidationUtils;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Service orchestrating student demand requests, approvals, issues, and rejections.
- * Enforces atomic stock deductions and audit trail consistency.
- * Assigned to: Sidak (Demand Management)
- */
 public class DemandService {
 
     private final DemandRepository demandRepository;
@@ -41,19 +36,14 @@ public class DemandService {
         this.stockHistoryRepository = stockHistoryRepository;
     }
 
-    /**
-     * Submits a new demand request. Status is PENDING. Does not modify active stock.
-     */
     public synchronized DemandRecord submitDemand(String studentId, String itemId, int requestedQuantity, String remarks) {
         ValidationUtils.requireNonEmpty(studentId, "Student ID");
         ValidationUtils.requireNonEmpty(itemId, "Item ID");
         ValidationUtils.requirePositive(requestedQuantity, "Requested quantity");
 
-        // Validate student exists
         Student student = studentRepository.findById(studentId.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Student with ID '" + studentId + "' not found."));
 
-        // Validate item exists
         Inventory item = inventoryRepository.findById(itemId.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Inventory item with ID '" + itemId + "' not found."));
 
@@ -71,34 +61,20 @@ public class DemandService {
         return demandRepository.save(demand);
     }
 
-    /**
-     * Approves and issues a pending demand request.
-     * Enforces the critical business rule:
-     * 1. Demand exists.
-     * 2. Status is PENDING.
-     * 3. Available stock >= requestedQuantity.
-     * 4. Stock deducted exactly once.
-     * 5. Status updated to ISSUED.
-     * 6. StockHistory recorded.
-     */
     public synchronized DemandRecord issueDemand(String demandId, String adminRemarks) {
         ValidationUtils.requireNonEmpty(demandId, "Demand ID");
 
-        // 1. Confirm demand exists
         DemandRecord demand = demandRepository.findById(demandId.trim())
                 .orElseThrow(() -> new ResourceNotFoundException("Demand record with ID '" + demandId + "' not found."));
 
-        // 2. Confirm current status is PENDING
         if (demand.getStatus() != DemandStatus.PENDING) {
             throw new ValidationException("Demand '" + demandId + "' is already " + demand.getStatus() +
                     ". Only PENDING demands can be issued.");
         }
 
-        // 3. Confirm inventory item exists
         Inventory item = inventoryRepository.findById(demand.getItemId())
                 .orElseThrow(() -> new ResourceNotFoundException("Inventory item with ID '" + demand.getItemId() + "' not found."));
 
-        // 4. Ensure requested quantity does not exceed available stock
         int requestedQty = demand.getRequestedQuantity();
         int availableQty = item.getAvailableQuantity();
         if (availableQty < requestedQty) {
@@ -106,11 +82,9 @@ public class DemandService {
                     requestedQty + ") exceeds available stock (" + availableQty + ") for item '" + item.getItemName() + "'.");
         }
 
-        // 5. Deduct stock exactly once
         item.setAvailableQuantity(availableQty - requestedQty);
         inventoryRepository.save(item);
 
-        // 6. Update demand status to ISSUED
         demand.setStatus(DemandStatus.ISSUED);
         String updatedRemarks = (adminRemarks == null || adminRemarks.trim().isEmpty())
                 ? "Approved and issued on " + LocalDate.now()
@@ -118,7 +92,6 @@ public class DemandService {
         demand.setRemarks(updatedRemarks);
         demandRepository.save(demand);
 
-        // 7. Add stock-history record
         StockHistory history = new StockHistory(
                 IDGenerator.generateHistoryId(),
                 item.getItemId(),
@@ -132,9 +105,6 @@ public class DemandService {
         return demand;
     }
 
-    /**
-     * Rejects a pending demand request. Does not touch inventory stock.
-     */
     public synchronized DemandRecord rejectDemand(String demandId, String rejectionReason) {
         ValidationUtils.requireNonEmpty(demandId, "Demand ID");
 

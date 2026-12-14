@@ -1,9 +1,5 @@
 package com.stockwise.model;
 
-/**
- * Represents the lifecycle status of a student demand request.
- * Assigned to: Sidak (Demand Management)
- */
 public enum DemandStatus {
     PENDING("Pending"),
     ISSUED("Issued"),

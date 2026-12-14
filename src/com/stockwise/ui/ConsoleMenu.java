@@ -24,9 +24,6 @@ import java.nio.file.Path;
 import java.time.YearMonth;
 import java.util.List;
 
-/**
- * Console user interface implementing the StockWise brand identity and modular submenus.
- */
 public class ConsoleMenu {
 
     private final AppContext context;
@@ -107,10 +104,6 @@ public class ConsoleMenu {
             System.out.println("----------------------------------------------------");
         }
     }
-
-    // =========================================================================
-    // MODULE A — INVENTORY MANAGEMENT
-    // =========================================================================
 
     private void handleInventoryMenu() {
         boolean back = false;
@@ -299,10 +292,6 @@ public class ConsoleMenu {
         input.waitForEnter();
     }
 
-    // =========================================================================
-    // MODULE B — STUDENT MANAGEMENT
-    // =========================================================================
-
     private void handleStudentMenu() {
         boolean back = false;
         while (!back) {
@@ -432,10 +421,6 @@ public class ConsoleMenu {
         }
         input.waitForEnter();
     }
-
-    // =========================================================================
-    // MODULE C — DEMAND MANAGEMENT
-    // =========================================================================
 
     private void handleDemandMenu() {
         boolean back = false;
@@ -570,10 +555,6 @@ public class ConsoleMenu {
         input.waitForEnter();
     }
 
-    // =========================================================================
-    // MODULE D — STOCK HISTORY
-    // =========================================================================
-
     private void handleStockHistoryMenu() {
         boolean back = false;
         while (!back) {
@@ -624,10 +605,6 @@ public class ConsoleMenu {
         table.print();
         input.waitForEnter();
     }
-
-    // =========================================================================
-    // MODULE E — DEMAND PREDICTION
-    // =========================================================================
 
     private void handlePredictionMenu() {
         boolean back = false;
@@ -798,10 +775,6 @@ public class ConsoleMenu {
         input.waitForEnter();
     }
 
-    // =========================================================================
-    // MODULE F — STOCK ALERTS
-    // =========================================================================
-
     private void handleStockAlertsMenu() {
         boolean back = false;
         while (!back) {
@@ -894,10 +867,6 @@ public class ConsoleMenu {
         System.out.printf("  Estimated Total Restocking Procurement Cost: $%.2f%n", totalCost);
         input.waitForEnter();
     }
-
-    // =========================================================================
-    // MODULE G — DASHBOARD AND REPORTS
-    // =========================================================================
 
     private void handleReportsMenu() {
         boolean back = false;

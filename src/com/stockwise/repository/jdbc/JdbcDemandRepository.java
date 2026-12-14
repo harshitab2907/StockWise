@@ -15,10 +15,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * JDBC implementation of DemandRepository using PreparedStatement and ResultSet mapping.
- * Assigned to: Janvi / Sidak
- */
 public class JdbcDemandRepository implements DemandRepository {
 
     private final DatabaseManager dbManager;

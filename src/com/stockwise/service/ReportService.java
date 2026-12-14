@@ -25,15 +25,8 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 
-/**
- * Service consolidating application-wide statistics, dashboard metrics, and analytical reports.
- * All metrics are dynamically computed from live repository state.
- */
 public class ReportService {
 
-    /**
-     * Snapshot of real-time application metrics for dashboard display.
-     */
     public static class DashboardMetrics {
         public final int totalItems;
         public final int totalAvailableStock;
@@ -70,9 +63,6 @@ public class ReportService {
         }
     }
 
-    /**
-     * DTO for monthly aggregated demand.
-     */
     public static class MonthlyDemandAggregate {
         public final YearMonth yearMonth;
         public final int issuedDemandUnits;
@@ -108,9 +98,6 @@ public class ReportService {
         this.predictionService = predictionService;
     }
 
-    /**
-     * Computes live dashboard metrics with zero hardcoding.
-     */
     public DashboardMetrics getDashboardMetrics() {
         List<Inventory> items = inventoryRepository.findAll();
         int totalItems = items.size();
@@ -134,7 +121,6 @@ public class ReportService {
 
         List<StockHistory> recentTxns = stockHistoryRepository.findRecent(6);
 
-        // Calculate high-demand items for next month
         YearMonth nextMonth = currentYm.plusMonths(1);
         List<String> highDemandNames = new ArrayList<>();
         int highDemandCount = 0;
@@ -165,9 +151,6 @@ public class ReportService {
         );
     }
 
-    /**
-     * Aggregates demand history by calendar month.
-     */
     public List<MonthlyDemandAggregate> getMonthlyDemandSummary() {
         Map<YearMonth, Integer> issuedMap = new TreeMap<>();
         for (DemandRecord d : demandRepository.findByStatus(DemandStatus.ISSUED)) {
@@ -180,7 +163,6 @@ public class ReportService {
             histMap.put(hd.getYearMonth(), histMap.getOrDefault(hd.getYearMonth(), 0) + hd.getConsumedQuantity());
         }
 
-        // Combine all distinct YearMonths
         Map<YearMonth, MonthlyDemandAggregate> aggregateMap = new TreeMap<>(Collections.reverseOrder());
         for (YearMonth ym : issuedMap.keySet()) {
             int issued = issuedMap.get(ym);
@@ -198,9 +180,6 @@ public class ReportService {
         return new ArrayList<>(aggregateMap.values());
     }
 
-    /**
-     * Stream API DTO summarizing valuation and stock counts by category.
-     */
     public static class CategoryValuationSummary {
         public final String category;
         public final int itemCount;
@@ -215,9 +194,6 @@ public class ReportService {
         }
     }
 
-    /**
-     * Multi-dimensional array DTO representing item consumption across M1, M2, M3, Forecast, and Current Stock.
-     */
     public static class ConsumptionMatrix {
         public final String[] rowItemIds;
         public final String[] rowItemNames;
@@ -232,9 +208,6 @@ public class ReportService {
         }
     }
 
-    /**
-     * Computes category-wise valuation using Java Stream API, Lambdas, and method references.
-     */
     public List<CategoryValuationSummary> getCategoryValuationSummary() {
         Map<String, List<Inventory>> grouped = inventoryRepository.findAll().stream()
                 .collect(Collectors.groupingBy(Inventory::getCategory));
@@ -250,9 +223,6 @@ public class ReportService {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Builds a 2D int[][] consumption matrix across the 3 prior calendar months, forecast, and available stock.
-     */
     public ConsumptionMatrix getConsumptionMatrix() {
         List<Inventory> items = inventoryRepository.findAll();
         YearMonth target = YearMonth.now().plusMonths(1);

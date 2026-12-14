@@ -9,10 +9,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * In-memory thread-safe implementation of InventoryRepository using Map and ArrayList.
- * Assigned to: Janvi / Anmol
- */
 public class InMemoryInventoryRepository implements InventoryRepository {
     private final Map<String, Inventory> itemStore = new LinkedHashMap<>();
 

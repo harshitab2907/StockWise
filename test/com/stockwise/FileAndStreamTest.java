@@ -15,10 +15,6 @@ import java.util.List;
 
 import static com.stockwise.TestAssertions.*;
 
-/**
- * Automated tests verifying File Streams (CSV, StreamTokenizer, Binary FileOutputStream/FileInputStream),
- * Generics + Stream API (RepositoryPager), and 2D int[][] Consumption Matrix.
- */
 public class FileAndStreamTest {
 
     private AppContext createMemoryContext() {
@@ -26,7 +22,7 @@ public class FileAndStreamTest {
         DatabaseManager memDb = new DatabaseManager("nonexistent.properties") {
             @Override
             public synchronized boolean initialize() {
-                return false; // force In-Memory fallback for isolated tests
+                return false;
             }
         };
         AppContext ctx = new AppContext(memDb);

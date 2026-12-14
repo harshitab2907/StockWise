@@ -3,9 +3,6 @@ package com.stockwise.util;
 import com.stockwise.exception.ValidationException;
 import java.util.regex.Pattern;
 
-/**
- * Common validation helpers across modules.
- */
 public class ValidationUtils {
 
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");

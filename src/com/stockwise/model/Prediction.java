@@ -8,15 +8,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Encapsulates the results of a 3-month moving average demand prediction.
- * Assigned to: Harshita (Demand Prediction)
- */
 public class Prediction {
 
-    /**
-     * Helper record holding demand consumption for a single reference month.
-     */
     public static class MonthConsumption {
         private final YearMonth yearMonth;
         private final int consumedQuantity;
@@ -56,7 +49,7 @@ public class Prediction {
     private String itemId;
     private YearMonth targetYearMonth;
     private double predictedDemand;
-    private Integer actualDemand; // nullable, available when target month concludes
+    private Integer actualDemand;
     private int suggestedRestockQuantity;
     private LocalDate predictionDate;
     private PredictionStatus status;
@@ -101,8 +94,6 @@ public class Prediction {
             throw new ValidationException("Item ID cannot be empty.");
         }
     }
-
-    // Getters and Setters
 
     public String getPredictionId() {
         return predictionId;

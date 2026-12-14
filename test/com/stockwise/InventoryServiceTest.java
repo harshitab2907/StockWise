@@ -12,9 +12,6 @@ import com.stockwise.service.InventoryService;
 
 import static com.stockwise.TestAssertions.*;
 
-/**
- * Unit tests verifying Module A: Inventory Management.
- */
 public class InventoryServiceTest {
 
     private InMemoryInventoryRepository inventoryRepo;
@@ -84,18 +81,15 @@ public class InventoryServiceTest {
 
     public void testStockStatusCalculation() {
         setUp();
-        // IN_STOCK: qty > minStock
         Inventory inStock = service.addItem("ITM-IN", "In Stock Item", "Lab", "", 20, 10.0, 10);
         assertEquals(StockStatus.IN_STOCK, inStock.getStockStatus(), "Qty 20 > Min 10 is IN_STOCK");
 
-        // LOW_STOCK: 0 < qty <= minStock
         Inventory lowStock = service.addItem("ITM-LOW", "Low Stock Item", "Lab", "", 10, 10.0, 10);
         assertEquals(StockStatus.LOW_STOCK, lowStock.getStockStatus(), "Qty 10 == Min 10 is LOW_STOCK");
 
         Inventory lowStock2 = service.addItem("ITM-LOW2", "Low Stock Item 2", "Lab", "", 1, 10.0, 10);
         assertEquals(StockStatus.LOW_STOCK, lowStock2.getStockStatus(), "Qty 1 <= Min 10 is LOW_STOCK");
 
-        // OUT_OF_STOCK: qty == 0
         Inventory outOfStock = service.addItem("ITM-OUT", "Out of Stock Item", "Lab", "", 0, 10.0, 10);
         assertEquals(StockStatus.OUT_OF_STOCK, outOfStock.getStockStatus(), "Qty 0 is OUT_OF_STOCK");
     }

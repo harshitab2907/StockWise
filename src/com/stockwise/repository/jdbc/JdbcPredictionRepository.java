@@ -18,10 +18,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * JDBC implementation of PredictionRepository.
- * Assigned to: Janvi / Harshita
- */
 public class JdbcPredictionRepository implements PredictionRepository {
 
     private final DatabaseManager dbManager;

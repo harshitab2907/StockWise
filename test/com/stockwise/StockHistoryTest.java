@@ -17,9 +17,6 @@ import java.time.LocalDate;
 
 import static com.stockwise.TestAssertions.*;
 
-/**
- * Unit tests verifying Module D: Stock History and Audit Tracking.
- */
 public class StockHistoryTest {
 
     private InMemoryInventoryRepository inventoryRepo;
@@ -56,7 +53,7 @@ public class StockHistoryTest {
         inventoryService.addStock("ITM-HIST1", 15, "Replenishment batch A");
         assertEquals(2, stockHistoryRepo.count(), "Add stock creates history");
 
-        var latest = stockHistoryRepo.findAll().get(0); // latest first
+        var latest = stockHistoryRepo.findAll().get(0);
         assertEquals(TransactionType.STOCK_ADDED, latest.getTransactionType(), "Transaction is STOCK_ADDED");
         assertEquals(15, latest.getQuantityChanged(), "Quantity changed is +15");
         assertEquals(25, item.getAvailableQuantity(), "Stock is 25");
@@ -78,14 +75,11 @@ public class StockHistoryTest {
         Inventory item = inventoryService.addItem("ITM-HIST3", "Item Three", "General", "", 50, 100.0, 10);
         assertEquals(50, item.getAvailableQuantity(), "Initial stock is 50");
 
-        // Record historical demand for past month
         predictionService.recordHistoricalDemand("ITM-HIST3", 2026, 7, 35, "Historical summer demand");
 
-        // Stock MUST remain exactly 50!
         Inventory itemAfter = inventoryRepo.findById("ITM-HIST3").orElseThrow();
         assertEquals(50, itemAfter.getAvailableQuantity(), "Current stock must NOT be modified by historical demand entry");
 
-        // Historical demand repo must have 1 entry
         assertEquals(1, historicalDemandRepo.count(), "Historical demand stored");
     }
 }

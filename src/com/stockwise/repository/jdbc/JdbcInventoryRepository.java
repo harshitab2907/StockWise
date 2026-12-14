@@ -14,10 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * JDBC implementation of InventoryRepository using PreparedStatement and ResultSet mapping.
- * Assigned to: Janvi / Anmol
- */
 public class JdbcInventoryRepository implements InventoryRepository {
 
     private final DatabaseManager dbManager;

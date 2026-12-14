@@ -4,10 +4,6 @@ import com.stockwise.exception.ValidationException;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Represents an item in the college inventory.
- * Assigned to: Anmol (Inventory Management)
- */
 public class Inventory {
     private String itemId;
     private String itemName;
@@ -69,8 +65,6 @@ public class Inventory {
     public StockStatus getStockStatus() {
         return StockStatus.computeStatus(this.availableQuantity, this.minimumStock);
     }
-
-    // Getters and Setters with validation
 
     public String getItemId() {
         return itemId;

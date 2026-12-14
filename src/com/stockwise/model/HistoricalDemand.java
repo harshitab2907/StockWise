@@ -4,11 +4,6 @@ import com.stockwise.exception.ValidationException;
 import java.time.YearMonth;
 import java.util.Objects;
 
-/**
- * Represents verified past monthly consumption for an inventory item.
- * Used exclusively for demand forecasting without mutating active stock levels.
- * Assigned to: Harshita (Demand Prediction)
- */
 public class HistoricalDemand {
     private String id;
     private String itemId;
@@ -52,8 +47,6 @@ public class HistoricalDemand {
             throw new ValidationException("Historical consumed quantity cannot be negative: " + quantity);
         }
     }
-
-    // Getters and Setters
 
     public String getId() {
         return id;

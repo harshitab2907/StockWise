@@ -8,10 +8,6 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Queue;
 
-/**
- * Producer-Consumer background queue demonstrating guarded blocks,
- * synchronized monitor usage, wait(), notifyAll(), and join() coordination.
- */
 public class DemandQueueProcessor implements Runnable {
 
     public static class NotificationEvent {
@@ -44,9 +40,6 @@ public class DemandQueueProcessor implements Runnable {
         consumerThread.start();
     }
 
-    /**
-     * Producer method: enqueues an event, waiting if queue is full, and notifies consumer.
-     */
     public void publish(String eventType, String message) {
         synchronized (queue) {
             while (queue.size() >= maxCapacity && active) {

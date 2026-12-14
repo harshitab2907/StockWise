@@ -5,10 +5,6 @@ import com.stockwise.model.DemandStatus;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Contract for student demand request persistence.
- * Assigned to: Janvi / Sidak
- */
 public interface DemandRepository {
     DemandRecord save(DemandRecord demand);
     Optional<DemandRecord> findById(String demandId);

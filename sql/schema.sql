@@ -1,9 +1,3 @@
--- =============================================================================
--- StockWise — Student Inventory Demand Predictor
--- Relational Database Schema (Compatible with MySQL 8.x and SQLite 3)
--- Course: Programming in Java (25CSE0202) — Project Milestone
--- =============================================================================
-
 CREATE TABLE IF NOT EXISTS inventory (
     item_id            VARCHAR(64)  PRIMARY KEY,
     item_name          VARCHAR(150) NOT NULL,

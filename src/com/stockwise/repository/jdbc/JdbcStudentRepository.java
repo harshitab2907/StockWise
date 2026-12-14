@@ -13,10 +13,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * JDBC implementation of StudentRepository using PreparedStatement and ResultSet mapping.
- * Assigned to: Janvi / Sidak
- */
 public class JdbcStudentRepository implements StudentRepository {
 
     private final DatabaseManager dbManager;

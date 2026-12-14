@@ -4,10 +4,6 @@ import com.stockwise.model.Student;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Contract for student persistence operations.
- * Assigned to: Janvi / Sidak
- */
 public interface StudentRepository {
     Student save(Student student);
     Optional<Student> findById(String studentId);

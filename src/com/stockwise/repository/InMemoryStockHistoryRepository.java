@@ -6,10 +6,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * In-memory thread-safe implementation of StockHistoryRepository.
- * Assigned to: Janvi / Anmol
- */
 public class InMemoryStockHistoryRepository implements StockHistoryRepository {
     private final List<StockHistory> historyList = new ArrayList<>();
 
@@ -24,7 +20,6 @@ public class InMemoryStockHistoryRepository implements StockHistoryRepository {
 
     @Override
     public synchronized List<StockHistory> findAll() {
-        // Return latest transactions first
         List<StockHistory> copy = new ArrayList<>(historyList);
         Collections.reverse(copy);
         return copy;

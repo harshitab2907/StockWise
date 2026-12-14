@@ -17,9 +17,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Zero-dependency JSON serializer and flat-object parser written in pure Java.
- */
 public class JsonUtil {
 
     private JsonUtil() {}
@@ -246,9 +243,6 @@ public class JsonUtil {
         return sb.toString();
     }
 
-    /**
-     * Parses a flat JSON object string (e.g., {"key":"val","num":10}) into a key->value Map.
-     */
     public static Map<String, String> parseFlatObject(String json) {
         Map<String, String> map = new LinkedHashMap<>();
         if (json == null) return map;

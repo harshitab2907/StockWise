@@ -17,10 +17,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Service managing inventory operations, stock adjustments, and history tracking.
- * Assigned to: Anmol (Inventory Management)
- */
 public class InventoryService {
 
     private final InventoryRepository inventoryRepository;
@@ -35,9 +31,6 @@ public class InventoryService {
         this.demandRepository = demandRepository;
     }
 
-    /**
-     * Adds a new inventory item and logs initial stock in stock history if quantity > 0.
-     */
     public synchronized Inventory addItem(String itemId, String itemName, String category,
                                           String description, int availableQuantity,
                                           double price, int minimumStock) {
@@ -53,7 +46,6 @@ public class InventoryService {
                 availableQuantity, price, minimumStock, LocalDate.now());
         inventoryRepository.save(item);
 
-        // Record initial stock creation in history
         if (availableQuantity > 0) {
             StockHistory history = new StockHistory(
                     IDGenerator.generateHistoryId(),
@@ -87,9 +79,6 @@ public class InventoryService {
         return inventoryRepository.findByCategory(category);
     }
 
-    /**
-     * Updates item details (name, category, description, price, minimum stock).
-     */
     public synchronized Inventory updateItem(String itemId, String newName, String newCategory,
                                              String newDescription, Double newPrice, Integer newMinStock) {
         Inventory item = getItemById(itemId);
@@ -113,13 +102,9 @@ public class InventoryService {
         return inventoryRepository.save(item);
     }
 
-    /**
-     * Deletes an item only if no dependent demand records exist.
-     */
     public synchronized boolean deleteItem(String itemId) {
         Inventory item = getItemById(itemId);
 
-        // Academic business rule: prevent deletion if demand records reference this item
         int dependentDemands = demandRepository.findByItemId(itemId).size();
         if (dependentDemands > 0) {
             throw new ValidationException("Cannot delete item '" + item.getItemName() + "' (" + itemId +
@@ -129,9 +114,6 @@ public class InventoryService {
         return inventoryRepository.deleteById(itemId);
     }
 
-    /**
-     * Increases inventory stock and records a STOCK_ADDED transaction.
-     */
     public synchronized Inventory addStock(String itemId, int quantityToAdd, String remarks) {
         ValidationUtils.requirePositive(quantityToAdd, "Quantity to add");
         Inventory item = getItemById(itemId);
@@ -153,9 +135,6 @@ public class InventoryService {
         return item;
     }
 
-    /**
-     * Adjusts inventory stock to an absolute new quantity and records STOCK_ADJUSTED transaction.
-     */
     public synchronized Inventory adjustStock(String itemId, int newQuantity, String reason) {
         ValidationUtils.requireNonNegative(newQuantity, "New quantity");
         ValidationUtils.requireNonEmpty(reason, "Adjustment reason");
@@ -165,7 +144,7 @@ public class InventoryService {
         int delta = newQuantity - currentQty;
 
         if (delta == 0) {
-            return item; // no adjustment needed
+            return item;
         }
 
         item.setAvailableQuantity(newQuantity);
@@ -183,8 +162,6 @@ public class InventoryService {
 
         return item;
     }
-
-    // Status queries
 
     public List<Inventory> getLowStockItems() {
         return inventoryRepository.findAll().stream()

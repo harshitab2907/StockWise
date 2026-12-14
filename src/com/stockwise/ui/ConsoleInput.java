@@ -5,9 +5,6 @@ import com.stockwise.util.DateUtils;
 import java.time.YearMonth;
 import java.util.Scanner;
 
-/**
- * Resilient console input wrapper preventing malformed input exceptions.
- */
 public class ConsoleInput {
 
     private final Scanner scanner;

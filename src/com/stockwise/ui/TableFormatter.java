@@ -4,9 +4,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-/**
- * Standard ASCII table generator for structured console rendering.
- */
 public class TableFormatter {
 
     public enum Alignment { LEFT, RIGHT, CENTER }
@@ -63,7 +60,6 @@ public class TableFormatter {
             }
         }
 
-        // Add padding
         for (int c = 0; c < numCols; c++) {
             colWidths[c] += 2;
         }

@@ -12,9 +12,6 @@ import java.util.List;
 
 import static com.stockwise.TestAssertions.*;
 
-/**
- * Unit tests verifying Module B: Student Management.
- */
 public class StudentServiceTest {
 
     private InMemoryStudentRepository studentRepo;

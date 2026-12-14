@@ -22,12 +22,6 @@ import java.util.List;
 import java.util.Properties;
 import java.util.logging.Logger;
 
-/**
- * Centralized JDBC Connection and Schema Manager.
- * Supports dynamic loading of JDBC driver JARs from lib/ without Maven,
- * and gracefully reports fallback status if no external driver or DB is active.
- * Assigned to: Janvi (Shared Data Architecture & JDBC)
- */
 public class DatabaseManager {
 
     private final String mode;
@@ -41,9 +35,6 @@ public class DatabaseManager {
     private boolean jdbcActive;
     private String statusMessage;
 
-    /**
-     * Shim allowing DriverManager (system classloader) to delegate to drivers loaded from lib/*.jar.
-     */
     private static class DriverShim implements Driver {
         private final Driver delegate;
 
@@ -121,10 +112,6 @@ public class DatabaseManager {
         return props;
     }
 
-    /**
-     * Attempts to initialize the JDBC driver, open a connection, and ensure schema tables exist.
-     * In 'auto' mode, falls back safely to In-Memory collections if driver JAR or DB is unavailable.
-     */
     public synchronized boolean initialize() {
         if ("memory".equals(mode)) {
             this.jdbcActive = false;
@@ -176,7 +163,6 @@ public class DatabaseManager {
             Class.forName(driverClass);
             return;
         } catch (ClassNotFoundException ignored) {
-            // Try scanning lib/*.jar dynamically (no Maven required)
         }
 
         File libDir = new File("lib");

@@ -14,10 +14,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * JDBC implementation of HistoricalDemandRepository.
- * Assigned to: Janvi / Harshita
- */
 public class JdbcHistoricalDemandRepository implements HistoricalDemandRepository {
 
     private final DatabaseManager dbManager;

@@ -29,11 +29,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * File Handling & Collections Integration service.
- * Demonstrates Character Streams (FileReader/FileWriter), StreamTokenizer CSV parsing,
- * and Byte Streams (FileInputStream/FileOutputStream) for binary audit snapshots.
- */
 public class CsvFilePersistenceService {
 
     public static class ImportReport {
@@ -76,10 +71,6 @@ public class CsvFilePersistenceService {
         this.studentService = context.getStudentService();
         this.demandService = context.getDemandService();
     }
-
-    // -------------------------------------------------------------------------
-    // CHARACTER STREAMS: CSV EXPORT (FileWriter + BufferedWriter + StringBuilder)
-    // -------------------------------------------------------------------------
 
     public String buildInventoryCsv() {
         StringBuilder sb = new StringBuilder();
@@ -159,10 +150,6 @@ public class CsvFilePersistenceService {
         return outputPath;
     }
 
-    // -------------------------------------------------------------------------
-    // CHARACTER STREAMS + StreamTokenizer: CSV IMPORT
-    // -------------------------------------------------------------------------
-
     public ImportReport importInventoryFromFile(Path csvPath) throws IOException {
         try (BufferedReader reader = new BufferedReader(new FileReader(csvPath.toFile(), StandardCharsets.UTF_8))) {
             return parseAndImportInventory(reader);
@@ -190,7 +177,6 @@ public class CsvFilePersistenceService {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) continue;
 
-            // Skip header row
             if (lineNum == 1 && trimmed.toLowerCase().startsWith("itemid,")) {
                 continue;
             }
@@ -222,9 +208,6 @@ public class CsvFilePersistenceService {
         return new ImportReport(imported, skipped, messages);
     }
 
-    /**
-     * Parses a CSV line using java.io.StreamTokenizer to demonstrate tokenized character stream parsing.
-     */
     public List<String> tokenizeCsvLineWithStreamTokenizer(String line) throws IOException {
         List<String> fields = new ArrayList<>();
         StreamTokenizer tokenizer = new StreamTokenizer(new StringReader(line));
@@ -257,10 +240,6 @@ public class CsvFilePersistenceService {
         }
         return fields;
     }
-
-    // -------------------------------------------------------------------------
-    // BYTE STREAMS: FileOutputStream & FileInputStream BINARY SNAPSHOT
-    // -------------------------------------------------------------------------
 
     public Path writeBinaryAuditSnapshot(Path outputPath) throws IOException {
         File parent = outputPath.toFile().getParentFile();

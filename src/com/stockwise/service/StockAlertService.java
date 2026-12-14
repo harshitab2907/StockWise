@@ -12,15 +12,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
-/**
- * Service managing stock health alerts: low stock, stockouts, high demand, and suggested restock quantities.
- * Assigned to: Anmol (Stock Health & Alerts)
- */
 public class StockAlertService {
 
-    /**
-     * DTO representing an integrated stock alert item.
-     */
     public static class StockAlertItem {
         private final String itemId;
         private final String itemName;
@@ -75,9 +68,6 @@ public class StockAlertService {
         this.predictionService = predictionService;
     }
 
-    /**
-     * Generates a comprehensive list of all stock alerts across the inventory.
-     */
     public List<StockAlertItem> generateAllAlerts() {
         List<Inventory> allItems = inventoryRepository.findAll();
         List<StockAlertItem> alerts = new ArrayList<>();
@@ -88,7 +78,6 @@ public class StockAlertService {
             boolean isOut = (status == StockStatus.OUT_OF_STOCK);
             boolean isLow = (status == StockStatus.LOW_STOCK);
 
-            // Fetch or calculate prediction
             Optional<Prediction> predOpt = predictionService.getLatestPredictionForItem(item.getItemId());
             Prediction pred = predOpt.orElseGet(() -> predictionService.predictDemandForItem(item.getItemId(), targetMonth));
 

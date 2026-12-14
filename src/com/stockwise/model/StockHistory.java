@@ -4,10 +4,6 @@ import com.stockwise.exception.ValidationException;
 import java.time.LocalDate;
 import java.util.Objects;
 
-/**
- * Audit log recording all inventory changes and movements.
- * Assigned to: Anmol / Janvi (Stock Tracking)
- */
 public class StockHistory {
     private String historyId;
     private String itemId;
@@ -43,8 +39,6 @@ public class StockHistory {
             throw new ValidationException("Item ID cannot be empty.");
         }
     }
-
-    // Getters and Setters
 
     public String getHistoryId() {
         return historyId;

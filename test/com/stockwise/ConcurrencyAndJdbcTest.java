@@ -16,10 +16,6 @@ import java.util.Map;
 
 import static com.stockwise.TestAssertions.*;
 
-/**
- * Automated tests verifying Multithreading (Daemon + Producer-Consumer),
- * JDBC DatabaseManager fallback, JSON utility, and embedded Java HttpServer endpoints.
- */
 public class ConcurrencyAndJdbcTest {
 
     private AppContext createMemoryContext() {
@@ -40,7 +36,6 @@ public class ConcurrencyAndJdbcTest {
         AlertMonitorDaemon daemon = new AlertMonitorDaemon(ctx.getStockAlertService(), 60000L);
         daemon.start();
 
-        // Wait briefly for initial scan
         long deadline = System.currentTimeMillis() + 1000;
         while (daemon.getScanCount() == 0 && System.currentTimeMillis() < deadline) {
             Thread.sleep(15);
@@ -87,7 +82,7 @@ public class ConcurrencyAndJdbcTest {
 
         AppContext ctx = createMemoryContext();
         ctx.startBackgroundWorkers();
-        StockWiseWebServer server = new StockWiseWebServer(ctx, 0); // ephemeral free port
+        StockWiseWebServer server = new StockWiseWebServer(ctx, 0);
         server.start();
         try {
             int port = server.getPort();
