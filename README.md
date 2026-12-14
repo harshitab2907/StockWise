@@ -1,7 +1,7 @@
 # StockWise — Student Inventory Demand Predictor
 > **Smart Inventory. Smarter Decisions.**
 
-An academic Java console application engineered for college laboratory and department inventory management, featuring intelligent demand forecasting using explainable 3-month moving average calculations.
+A modular Java inventory intelligence application engineered for college laboratory and department inventory management, featuring both an interactive Console UI and an embedded Java `HttpServer` Web Dashboard, backed by JDBC persistence (with automatic In-Memory fallback) and explainable 3-month moving average demand forecasting.
 
 Developed as an academic software engineering project by a 4-member undergraduate computer science team:
 - **Harshita** — Demand Prediction & Forecasting
@@ -38,15 +38,16 @@ Furthermore, students often request lab components without prior stock verificat
 
 ## 3. Project Objectives
 
-1. **Demonstrate Object-Oriented Programming (OOP):** Leverage encapsulation, clean abstractions, domain separation, and custom exception handling using standard Java 17.
-2. **Provide Single Source of Truth:** Guarantee that all modules share identical repository instances via a centralized `AppContext`.
+1. **Demonstrate Object-Oriented Programming (OOP):** Leverage encapsulation, clean abstractions, domain separation, generics, Java Streams, and custom exception handling using standard Java 17+.
+2. **Provide Single Source of Truth:** Guarantee that the Console UI, Embedded Web Dashboard, Background Daemon, and Services share identical repository instances via a centralized `AppContext`.
 3. **Deterministic Demand Forecasting:** Implement an explainable 3-month moving average algorithm that detects missing historical coverage and prevents erroneous zero substitutions.
-4. **Reliable Stock Audit Trail:** Ensure all stock changes (allocations, issuances, adjustments, historical records) are recorded in an audit trail.
-5. **Future-Proof Repository Architecture:** Prepare clean repository interfaces so that MySQL and JDBC persistence can be plugged in during Evaluation 2 with zero changes to business services.
+4. **Reliable Stock Audit Trail & File Streams:** Ensure all stock changes (allocations, issuances, adjustments, historical records) are recorded in an audit trail, with CSV (`FileReader`/`FileWriter`/`StreamTokenizer`) and binary snapshot (`FileInputStream`/`FileOutputStream`) support.
+5. **Pluggable JDBC Persistence with Automatic Fallback:** Use clean repository interfaces so `Jdbc*Repository` (MySQL/SQLite via `lib/*.jar`) works seamlessly alongside automatic `InMemory*Repository` fallback with zero changes to business services.
+6. **Concurrent Monitoring & Event Processing:** Run background stock-alert scanning (`AlertMonitorDaemon`) and asynchronous event logging (`DemandQueueProcessor`) using Java multithreading primitives (`wait()`, `notifyAll()`, `interrupt()`).
 
 ---
 
-## 4. Academic Evaluation Roadmap: Evaluation 1 vs. Evaluation 2
+## 4. Academic Evaluation Roadmap: Evaluation 1–3 vs. Evaluation 4
 
 | Dimension | Evaluation 1–3 (Core In-Memory) | Evaluation 4 (Project Milestone) |
 |---|---|---|
@@ -71,46 +72,56 @@ Furthermore, students often request lab components without prior stock verificat
 
 ---
 
-## 6. Project Architecture
+## 6. Project Architecture & Where Website Data Is Stored
 
 StockWise adheres to a modular **4-Tier Layered Architecture**:
 
 ```
-+-------------------------------------------------------------+
-|                         UI LAYER                            |
-|        ConsoleMenu.java   |   ConsoleInput.java             |
-|        TableFormatter.java (Cross-Platform ASCII Tables)    |
-+-------------------------------------------------------------+
-                              |
-                              v
-+-------------------------------------------------------------+
-|                       SERVICE LAYER                         |
-|   InventoryService      |   StudentService                  |
-|   DemandService         |   PredictionService               |
-|   StockAlertService     |   ReportService                   |
-+-------------------------------------------------------------+
-                              |
-                              v
-+-------------------------------------------------------------+
-|                 REPOSITORY CONTRACTS LAYER                  |
-|   InventoryRepository   |   StudentRepository               |
-|   DemandRepository      |   StockHistoryRepository          |
-|   PredictionRepository  |   HistoricalDemandRepository      |
-+-------------------------------------------------------------+
-                              |
-                              v
-+-------------------------------------------------------------+
-|           STORAGE / APPLICATION CONTEXT LAYER               |
-|   AppContext.java (Dependency Injection & Shared State)     |
-|   InMemory*Repository implementations (Collections)         |
-+-------------------------------------------------------------+
++-------------------------------------------------------------------------+
+|                              UI / WEB LAYER                             |
+|  ConsoleMenu.java | ConsoleInput.java | TableFormatter.java             |
+|  StockWiseWebServer.java (HttpServer) + web/index.html (http://8080)    |
++-------------------------------------------------------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|                       SERVICE & CONCURRENCY LAYER                       |
+|  InventoryService | StudentService | DemandService | PredictionService  |
+|  StockAlertService | ReportService | CsvFilePersistenceService          |
+|  AlertMonitorDaemon (Daemon Thread) | DemandQueueProcessor (Queue)      |
++-------------------------------------------------------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|                       REPOSITORY CONTRACTS LAYER                        |
+|  InventoryRepository | StudentRepository | DemandRepository             |
+|  StockHistoryRepository | HistoricalDemandRepository | PredictionRepo   |
++-------------------------------------------------------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|                 STORAGE / APPLICATION CONTEXT LAYER                     |
+|  AppContext.java (IoC Container & DatabaseManager JDBC/Memory Switch)   |
+|  1) JDBC SQL: Jdbc*Repository -> MySQL 8.x / SQLite (data/stockwise.db) |
+|  2) Fallback: InMemory*Repository (Thread-safe RAM Collections)         |
+|  3) Exports:  data/*.csv & data/audit_snapshot.dat (File Streams)       |
++-------------------------------------------------------------------------+
 ```
 
 ### Shared Application Context (`AppContext.java`)
-All business services interact with **shared repository singletons** instantiated by `AppContext`. 
-- Adding an item in Inventory Management immediately makes it visible in Student Demand requests.
-- Approving and issuing a student demand immediately updates active inventory stock, records a transaction in stock history, and updates the executive dashboard metrics.
-- All modules query the same live data store.
+All business services, the Console UI, the Embedded Web Server, and background threads interact with **shared repository singletons** instantiated by `AppContext`.
+- Adding or updating an item in the Web Dashboard immediately reflects in the Console UI (and vice versa).
+- Approving and issuing a student demand immediately updates active inventory stock, records a transaction in stock history, wakes/updates monitoring metrics, and refreshes dashboard KPIs.
+
+### Where Website Data Is Stored
+The browser frontend (`web/index.html`) does **not** store application data in `localStorage` or `sessionStorage`. Instead, it communicates with `StockWiseWebServer` via REST endpoints (`/api/*`), which read and write through the active `AppContext` repositories:
+1. **If a JDBC driver JAR is configured in `lib/` (`db.mode=auto` or `jdbc`):** Data is persisted in the SQL database configured in `config/db.properties` (for example, a MySQL database `stockwise` or a local SQLite file `data/stockwise.db`) using `sql/schema.sql`.
+2. **If no JDBC driver JAR is present in `lib/` (default out-of-the-box setup):** `DatabaseManager` falls back to **In-Memory Java Collections** (`InMemory*Repository` in RAM), pre-seeded on startup; changes made in the website stay live across Console + Web while the server is running and reset on restart unless exported to `data/*.csv` or `data/audit_snapshot.dat`.
+
+### Why JDBC Is Used
+1. **Clean Decoupling via Repository Contracts:** Service classes depend only on repository interfaces (`InventoryRepository`, `DemandRepository`, etc.), so switching between `InMemory*Repository` and `Jdbc*Repository` requires zero changes to business logic.
+2. **Relational Integrity & Persistence:** `sql/schema.sql` enforces `PRIMARY KEY`, `UNIQUE`, `CHECK` (`available_quantity >= 0`), and `FOREIGN KEY` constraints so data survives process restarts.
+3. **Zero-Framework Standard Java (`java.sql`) & Security:** Uses core JDK `PreparedStatement` (preventing SQL injection) and `ResultSet` mapping, with `DatabaseManager` dynamically loading drivers from `lib/*.jar` without Maven or Hibernate.
 
 ---
 
@@ -118,11 +129,24 @@ All business services interact with **shared repository singletons** instantiate
 
 ```
 StockWise/
+├── config/
+│   └── db.properties                                 # JDBC & Web Server config (db.mode=auto, web.port=8080)
+├── data/                                             # Runtime CSV exports, binary snapshots & SQLite DB (gitignored)
+├── lib/
+│   └── README.txt                                    # Instructions to add sqlite-jdbc / mysql-connector-j JAR
+├── sql/
+│   └── schema.sql                                    # MySQL 8.x & SQLite 3 relational schema
+├── web/
+│   └── index.html                                    # Single-file HTML/CSS/JS Web Dashboard
 ├── src/
 │   └── com/
 │       └── stockwise/
-│           ├── Main.java                             # Application entry point
-│           ├── exception/                            # Custom unchecked domain exceptions
+│           ├── Main.java                             # Entry point (Console + Web Server + Daemons; supports --web-only)
+│           ├── concurrent/                           # Multithreading workers
+│           │   ├── AlertMonitorDaemon.java           # Daemon thread scanning alerts with wait()/notifyAll()
+│           │   └── DemandQueueProcessor.java         # Producer-consumer notification queue
+│           ├── exception/                            # Custom unchecked domain & database exceptions
+│           │   ├── DatabaseException.java
 │           │   ├── DuplicateResourceException.java
 │           │   ├── InsufficientStockException.java
 │           │   ├── ResourceNotFoundException.java
@@ -137,8 +161,9 @@ StockWise/
 │           │   ├── PredictionStatus.java             # SUFFICIENT, INSUFFICIENT_HISTORY
 │           │   ├── StockHistory.java
 │           │   ├── StockStatus.java                  # IN_STOCK, LOW_STOCK, OUT_OF_STOCK
+│           │   ├── Student.java
 │           │   └── TransactionType.java              # STOCK_ADDED, STOCK_ISSUED, STOCK_ADJUSTED, HISTORICAL_ENTRY
-│           ├── repository/                           # Interface contracts & in-memory implementations
+│           ├── repository/                           # Contracts, In-Memory & JDBC implementations
 │           │   ├── DemandRepository.java
 │           │   ├── HistoricalDemandRepository.java
 │           │   ├── InMemoryDemandRepository.java
@@ -150,29 +175,44 @@ StockWise/
 │           │   ├── InventoryRepository.java
 │           │   ├── PredictionRepository.java
 │           │   ├── StockHistoryRepository.java
-│           │   └── StudentRepository.java
-│           ├── service/                              # Core business logic and validation
+│           │   ├── StudentRepository.java
+│           │   └── jdbc/
+│           │       ├── DatabaseManager.java          # Dynamic JAR loader, schema init & fallback manager
+│           │       ├── JdbcDemandRepository.java
+│           │       ├── JdbcHistoricalDemandRepository.java
+│           │       ├── JdbcInventoryRepository.java
+│           │       ├── JdbcPredictionRepository.java
+│           │       ├── JdbcStockHistoryRepository.java
+│           │       └── JdbcStudentRepository.java
+│           ├── service/                              # Core business logic, streams & analytics
 │           │   ├── DemandService.java
 │           │   ├── InventoryService.java
 │           │   ├── PredictionService.java
-│           │   ├── ReportService.java
+│           │   ├── ReportService.java                # Includes CategoryValuationSummary & 2D ConsumptionMatrix
 │           │   ├── StockAlertService.java
 │           │   └── StudentService.java
-│           ├── storage/                              # State management & IoC context
-│           │   └── AppContext.java
+│           ├── storage/                              # IoC context & file stream persistence
+│           │   ├── AppContext.java
+│           │   └── CsvFilePersistenceService.java    # CSV FileReader/Writer, StreamTokenizer & Binary Snapshots
 │           ├── ui/                                   # Console presentation & table formatting
 │           │   ├── ConsoleInput.java
 │           │   ├── ConsoleMenu.java
 │           │   └── TableFormatter.java
-│           └── util/                                 # Shared utilities & sequence generators
-│               ├── DateUtils.java
-│               ├── IDGenerator.java
-│               └── ValidationUtils.java
+│           ├── util/                                 # Shared utilities, generics & sequence generators
+│           │   ├── DateUtils.java
+│           │   ├── IDGenerator.java
+│           │   ├── RepositoryPager.java              # Generic Stream filter/sort/pagination helper
+│           │   └── ValidationUtils.java
+│           └── web/                                  # Embedded Java HttpServer & JSON serializer
+│               ├── JsonUtil.java
+│               └── StockWiseWebServer.java
 │
 ├── test/
 │   └── com/
-│       └── stockwise/                                # Automated unit test suites
+│       └── stockwise/                                # Automated unit test suites (36 tests)
+│           ├── ConcurrencyAndJdbcTest.java
 │           ├── DemandServiceTest.java
+│           ├── FileAndStreamTest.java
 │           ├── InventoryServiceTest.java
 │           ├── PredictionServiceTest.java
 │           ├── StockHistoryTest.java
@@ -183,8 +223,8 @@ StockWise/
 ├── PROJECT_CONTRACTS.md                              # Detailed interface specifications
 ├── README.md                                         # Project manual & viva guide
 ├── .gitignore                                        # Clean Git version control exclusions
-├── compile.sh                                        # Compilation script
-├── run.sh                                            # Application launch script
+├── compile.sh                                        # Compilation script (includes lib/*.jar)
+├── run.sh                                            # Application launch script (supports --web-only)
 └── test.sh                                           # Automated test runner script
 ```
 
@@ -245,7 +285,13 @@ StockWise/
   - Real-time count of low-stock and out-of-stock SKUs.
   - High-demand risk items.
   - Recent stock movements.
-- Generates tabular reports for inventory valuation, student directory, demand lifecycle, monthly consumption summary, and stock movement.
+- Generates tabular reports for inventory valuation, student directory, demand lifecycle, monthly consumption summary, category valuation summary (Stream API), and 2D `int[][]` consumption matrix.
+
+### Module H: File Streams, Concurrency & Web Dashboard (CE-4 Milestone)
+- **File Persistence (`CsvFilePersistenceService`):** Exports and imports CSV datasets (`FileReader`, `FileWriter`, `StreamTokenizer`) and writes/reads binary audit snapshots (`FileInputStream`/`FileOutputStream`) in `data/`.
+- **Multithreading:** `AlertMonitorDaemon` runs periodic stock-alert scans in the background (`wait()`/`notifyAll()`), and `DemandQueueProcessor` handles asynchronous event logging via a producer-consumer queue.
+- **Embedded Web Server (`StockWiseWebServer`):** Built-in JDK `com.sun.net.httpserver.HttpServer` serving `web/index.html` and REST JSON endpoints (`/api/*`) on `http://localhost:8080` (with automatic fallback to ports `8081`–`8090` if busy).
+- **JDBC Persistence (`DatabaseManager` & `Jdbc*Repository`):** Connects to MySQL 8.x or SQLite 3 using `sql/schema.sql` and driver JARs placed in `lib/`, or falls back automatically to In-Memory collections when offline/unconfigured.
 
 ---
 
@@ -382,7 +428,7 @@ To maintain clean code and avoid merge conflicts, team members must adhere to th
 6. **Open Pull Request (PR):**
    Navigate to the GitHub repository and open a Pull Request from `harshita-prediction` into `main`.
 7. **Peer Review & Verification:**
-   At least one team member reviews the PR, runs `./test.sh` to confirm 28/28 tests pass, and merges into `main`.
+   At least one team member reviews the PR, runs `./test.sh` to confirm all 36 tests pass, and merges into `main`.
 
 ---
 
@@ -397,27 +443,38 @@ To maintain clean code and avoid merge conflicts, team members must adhere to th
 
 ### Option A: Using Helper Scripts (Fastest & Recommended)
 ```bash
-# 1. Compile the application and test suites
+# 1. Compile the application and test suites (automatically loads any lib/*.jar)
 ./compile.sh
 
-# 2. Run the interactive console application
+# 2. Run both the interactive Console UI and Embedded Web Frontend (http://localhost:8080)
 ./run.sh
 
-# 3. Run the automated test suite
+# 3. Run only the Web Frontend server (no interactive console prompt)
+./run.sh --web-only
+
+# 4. Run the automated test suite (36 tests)
 ./test.sh
 ```
 
 ### Option B: Using Standard JDK Commands Directly
 ```bash
 # Compile everything into bin/ directory:
-javac --release 17 -d bin $(find src test -name "*.java")
+javac --release 17 -cp "bin:lib/*" -d bin $(find src test -name "*.java")
 
-# Run the console application:
-java -cp bin com.stockwise.Main
+# Run the console + web application:
+java -cp "bin:lib/*" com.stockwise.Main
+
+# Run in web-only mode:
+java -cp "bin:lib/*" com.stockwise.Main --web-only
 
 # Run the automated unit tests:
-java -cp bin com.stockwise.TestRunner
+java -cp "bin:lib/*" com.stockwise.TestRunner
 ```
+
+### Option C: Enabling Live JDBC Database Persistence (Zero-Maven)
+1. Download `sqlite-jdbc-<version>.jar` or `mysql-connector-j-<version>.jar` and place it in `lib/`.
+2. Update `config/db.properties` (`db.mode=auto` or `jdbc`, plus driver, URL, username, password).
+3. Run `./compile.sh` and `./run.sh`. Tables are created automatically from `sql/schema.sql`.
 
 ---
 
@@ -439,9 +496,10 @@ When you start StockWise (`./run.sh`), the main menu appears:
   5. Demand Prediction
   6. Stock Alerts
   7. Dashboard and Reports
-  8. Exit
+  8. File Export/Import & System Status
+  9. Exit
 ====================================================
-Enter your choice (1-8):
+Enter your choice (1-9):
 ```
 
 ### Example: Running a Demand Prediction
@@ -476,89 +534,35 @@ Selecting `5` (Demand Prediction) -> `1` (Predict Demand for an Item) -> Enter `
 
 ## 14. Automated Test Suite & Viva Verification
 
-StockWise includes 28 automated unit tests built using pure Java 17 features without JUnit or third-party test libraries.
+StockWise includes **36 automated unit & integration tests** across 7 test suites, built using pure Java 17 features without JUnit or third-party test libraries.
 
 Run the test suite:
 ```bash
 ./test.sh
 ```
 
-### Verified Test Output
-```
-====================================================
-           STOCKWISE AUTOMATED TEST SUITE           
-   Evaluation 1: Core Java 17 In-Memory Verification
-====================================================
-
-Running Suite: InventoryServiceTest
-----------------------------------------------------
-  [PASS] testPreventDeletionWithDependentDemands         
-  [PASS] testAddItemSuccessfully                         
-  [PASS] testDuplicateItemRejection                      
-  [PASS] testUpdateItemDetails                           
-  [PASS] testPreventNegativeQuantities                   
-  [PASS] testStockStatusCalculation                      
-  [PASS] testDeleteItem                                  
-
-Running Suite: StudentServiceTest
-----------------------------------------------------
-  [PASS] testSafeDeletionPreventedWithDemands            
-  [PASS] testAddStudentSuccessfully                      
-  [PASS] testDuplicateRollNumberRejection                
-  [PASS] testDuplicateStudentIdRejection                 
-  [PASS] testInvalidEmailAndPhoneValidation              
-  [PASS] testSearchStudents                              
-  [PASS] testUpdateStudent                               
-
-Running Suite: DemandServiceTest
-----------------------------------------------------
-  [PASS] testIssueDemandDeductsStockExactlyOnce          
-  [PASS] testPreventInsufficientStockIssuance            
-  [PASS] testSubmitDemandSuccessfully                    
-  [PASS] testPreventDuplicateIssuance                    
-  [PASS] testRejectDemandDoesNotAlterStock               
-
-Running Suite: StockHistoryTest
-----------------------------------------------------
-  [PASS] testHistoricalDemandEntriesDoNotModifyCurrentStock
-  [PASS] testStockAdditionsCreateHistory                 
-  [PASS] testStockIssuanceCreatesHistory                 
-
-Running Suite: PredictionServiceTest
-----------------------------------------------------
-  [PASS] testExactAcademicRequirementPrediction          
-  [PASS] testExplicitZeroDemandMonthIsTreatedAsKnownZero 
-  [PASS] testPendingAndRejectedDemandsAreExcluded        
-  [PASS] testIssuedDemandsAreIncludedInPrediction        
-  [PASS] testDefaultTargetIsNextMonth                    
-  [PASS] testMissingHistoricalMonthCausesInsufficientHistory
-
-====================================================
-                   TEST RESULTS                     
-====================================================
-  Total Tests Executed: 28
-  Passed:               28
-  Failed:               0
-  Execution Time:       61 ms
-====================================================
-
-ALL TESTS PASSED SUCCESSFULLY! (100% SUCCESS RATE)
-```
+### Test Suites Covered (`TestRunner.java`)
+1. `InventoryServiceTest` (7 tests) — SKU CRUD, stock status calculation, negative quantity guards, safe deletion.
+2. `StudentServiceTest` (7 tests) — Student registration, duplicate ID/roll checks, regex validation, safe deletion.
+3. `DemandServiceTest` (5 tests) — Request submission, atomic stock deduction, duplicate/insufficient stock prevention, rejection.
+4. `StockHistoryTest` (3 tests) — Audit log creation for additions, issuances, and non-mutating historical entries.
+5. `PredictionServiceTest` (6 tests) — 3-month moving average math, explicit zero vs. missing coverage, `PENDING`/`REJECTED` exclusion.
+6. `FileAndStreamTest` (4 tests) — CSV export, `StreamTokenizer` quoted-field import, binary audit snapshots, `RepositoryPager`, 2D `int[][]` consumption matrix.
+7. `ConcurrencyAndJdbcTest` (4 tests) — `AlertMonitorDaemon` lifecycle & `notifyAll()`, `DemandQueueProcessor` producer-consumer queue, `DatabaseManager` fallback, `JsonUtil` & embedded `StockWiseWebServer` REST endpoint.
 
 ---
 
-## 15. Known Limitations (Evaluation 1)
+## 15. Current Scope & Operational Notes
 
-1. **Volatile In-Memory Storage:** Records exist in RAM collections and reset when the process terminates.
-2. **Single-User Console Interface:** The console terminal interface processes one administrator operation at a time.
-3. **Fixed 3-Month Window:** The moving average algorithm evaluates strictly the previous 3 completed calendar months. Extended seasonal trend analysis (e.g. 12-month exponential smoothing) will be added in future iterations.
+1. **Default Fallback Without Driver JAR:** Out of the box, `lib/` contains no external JDBC `.jar`, so `DatabaseManager` runs in `In-Memory Fallback` mode until you drop a MySQL or SQLite driver JAR into `lib/`.
+2. **Local Single-Machine Web Server:** `StockWiseWebServer` binds to `127.0.0.1` (`localhost`) for local academic demonstration and evaluation without authentication.
+3. **Fixed 3-Month Window:** The moving average algorithm evaluates strictly the previous 3 completed calendar months for explainability and deterministic auditability.
 
 ---
 
-## 16. Future Scope (Evaluation 2 & Beyond)
+## 16. Future Scope
 
-1. **Database Integration (Evaluation 2):** Implement JDBC repositories connected to a MySQL 8 database, replacing `InMemory*Repository` with `Jdbc*Repository`.
-2. **Role-Based Authentication (RBAC):** Separate Student and Administrator logins with hashed passwords.
-3. **Web / Graphical Interface:** Introduce a clean JavaFX desktop UI or lightweight REST API with a web dashboard.
-4. **Barcode / QR Code Scanning:** Integrate camera or handheld USB barcode scanners for rapid check-out of lab component boxes.
-5. **Automated Purchase Orders:** Generate PDF purchase requisitions when suggested restock thresholds are breached.
+1. **Role-Based Authentication (RBAC):** Separate Student and Administrator logins with hashed passwords for both the Console and Web Dashboard.
+2. **Extended Forecasting Models:** Add configurable seasonal windows (e.g., 6-month / 12-month weighted moving average) alongside the 3-month baseline.
+3. **Barcode / QR Code Scanning:** Integrate camera or handheld USB barcode scanners for rapid check-out of lab component boxes.
+4. **Automated Purchase Orders:** Generate PDF purchase requisitions when suggested restock thresholds are breached.
